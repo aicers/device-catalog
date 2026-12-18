@@ -1,0 +1,3 @@
+# This repository releases by hand: a repository admin pushes a
+# `vYYYYMMDD.N` tag, one per classification pack version, under
+# aicers/taco RFC 0052 (rfcs/0052-dai-classification-roles.md).
