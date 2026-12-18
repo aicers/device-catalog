@@ -12,8 +12,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-dispatch' || (github.run_attempt != '1' && format('-rerun-{0}', github.run_id) || '') }}
   cancel-in-progress: true
 
-# Read-only. The lint reads the checkout, and the drift check reads the
-# pin and the upstream release.
+# Read-only. The lint reads the checkout, the drift check reads the pin and
+# the upstream release, and the pack job reads this repository's releases.
+# No job here signs or releases anything: that is `release.yml`, on a tag.
 permissions:
   contents: read
 
@@ -46,11 +47,75 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: aicers/agent-instructions/check-drift@main
 
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    env:
+      # `group_imports` is nightly-only, and a stable rustfmt ignores it
+      # with a warning. Pinned, so that a new nightly cannot turn the job
+      # red by itself.
+      FMT_TOOLCHAIN: nightly-2026-12-01
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the pinned toolchains
+        run: |
+          rustup toolchain install --no-self-update
+          rustup toolchain install "${FMT_TOOLCHAIN}" --no-self-update \
+            --profile minimal --component rustfmt
+      - name: Check formatting
+        run: cargo "+${FMT_TOOLCHAIN}" fmt -- --check --config group_imports=StdExternalCrate
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: ShellCheck
+        run: shellcheck build/scripts/*.sh
+
+  # Checks the tables and makes an untagged build, compared with the
+  # highest release. The build runs twice and must give the same bytes.
+  pack:
+    name: Pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      - name: Build the build tool
+        run: cargo build --release --locked
+      - name: Check the tables and sources
+        run: target/release/device-catalog check
+      - name: Build an untagged pack
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          build/scripts/list-releases.sh > dist/releases.txt
+          previous="$(target/release/device-catalog previous-release \
+            --releases dist/releases.txt)"
+          if [ -n "${previous}" ]; then
+            build/scripts/fetch-pack.sh "${previous}" dist/previous
+          fi
+          for out in dist dist/again; do
+            target/release/device-catalog build --out "${out}" \
+              ${previous:+--previous "dist/previous/device-catalog-${previous}.tar.zst"}
+          done
+          cmp dist/device-catalog-00000000.0.tar.zst \
+            dist/again/device-catalog-00000000.0.tar.zst
+      - name: Keep the pack and the list of dropped source rules
+        uses: actions/upload-artifact@v7
+        with:
+          name: untagged-pack
+          path: |
+            dist/device-catalog-00000000.0.tar.zst
+            dist/dropped.jsonl
+
   gate:
     name: CI Gate
     runs-on: ubuntu-latest
     permissions: {}
-    needs: [markdown]
+    needs: [markdown, rust, pack]
     if: ${{ always() }}
     steps:
       - name: Assert every job passed or was skipped

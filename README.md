@@ -14,6 +14,22 @@ The repository, the pack format and the release are specified in
 aicers/taco RFC 0052 (`rfcs/0052-dai-classification-roles.md`),
 section 4.2.
 
+## Layout
+
+- `sources/`: the public sources, each with its pinned version, notice and
+  license
+- `tables/`: the tables written here
+- `build/`: the build, which checks the tables and makes, signs and
+  compares packs
+- `docs/FORMAT.md`: every file and cell of a pack, a table and a source
+
+To check the tables and build a pack into `dist/`:
+
+```sh
+cargo run --locked -- check
+cargo run --locked -- build
+```
+
 ## Releases
 
 Each release is one pack version, tagged `vYYYYMMDD.N`. Its assets are

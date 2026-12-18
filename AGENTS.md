@@ -208,8 +208,11 @@ may itself be running inside it.
 - There is no release-plz and no `CHANGELOG.md`. A release is one
   classification pack version: a repository admin pushes the tag
   `vYYYYMMDD.N`, and the release job builds the pack, signs it and
-  attaches the pack and its signature to the GitHub Release. What
-  changed in a version is the pack's own `changes.json`, and the
+  attaches the pack and its signature to the GitHub Release. The job is
+  `release.yml`. It fails without releasing anything when the tag is not
+  of that form, its date does not exist, or it is not newer than every
+  release, and it publishes the release only once both files are on it.
+  What changed in a version is the pack's own `changes.json`, and the
   release notes.
 - `.manual-release` at the root marks this repository as one whose
   titles follow Conventional Commits, so the shared-instruction update
@@ -217,18 +220,43 @@ may itself be running inside it.
   that way. It does not mean a changelog is kept by hand.
 - Only repository admins may create, move or delete a `v*` tag (the
   `release tags` ruleset). The signing key is a secret of the `release`
-  environment, which only `v*` tags may deploy to. Never put the key,
-  or anything derived from it, in a file, a log or an issue.
+  environment, which only `v*` tags may deploy to. Only the job in
+  `release.yml` may declare that environment or read the key
+  (`DEVICE_CATALOG_SIGNING_KEY`), and a test checks this. Never put the
+  key, or anything derived from it, in a file, a log or an issue.
 
 ## Validation
 
-- CI runs two jobs. `Markdown` runs `markdownlint-cli2` with no glob
-  of its own, so the root `.markdownlint-cli2.yaml` alone decides which
-  files are linted, then the shared instruction-block drift check,
-  which fails when the generated regions of this file stop matching the
-  release `.agent-instructions.toml` pins. `CI Gate` fails unless every
-  other job passed or was skipped. Run `markdownlint-cli2`, with no
+- CI runs four jobs. `CI Gate` fails unless every other job passed or was
+  skipped, so a new job goes in its `needs`.
+- `Markdown` runs `markdownlint-cli2` with no glob of its own, so the
+  root `.markdownlint-cli2.yaml` alone decides which files are linted,
+  then the shared instruction-block drift check, which fails when the
+  generated regions of this file stop matching the release
+  `.agent-instructions.toml` pins. Run `markdownlint-cli2`, with no
   arguments, locally before pushing a change to a Markdown file.
-- There is no build yet. The pull request that adds the build and the
-  table checks adds their CI jobs to `CI Gate` and names their exact
-  invocations here.
+- `Rust` runs these. `rust-toolchain.toml` pins the toolchain. Formatting
+  alone takes the nightly one that `ci.yml` pins as `FMT_TOOLCHAIN`,
+  because a stable `rustfmt` ignores `group_imports`.
+
+  ```sh
+  cargo +nightly-2026-12-01 fmt -- --check \
+    --config group_imports=StdExternalCrate
+  cargo clippy --locked --all-targets -- -D warnings
+  cargo test --locked
+  shellcheck build/scripts/*.sh
+  ```
+
+- `Pack` checks the tables and sources, then makes the same untagged
+  build twice and compares the bytes. In CI the build is also compared
+  with the highest release, through `--previous`.
+
+  ```sh
+  cargo run --locked -- check
+  cargo run --locked -- build
+  ```
+
+- `build` writes the pack and `dropped.jsonl`, the source rules it left
+  out, to `dist/`. `docs/FORMAT.md` describes both, and the files under
+  `tables/` and `sources/`. A change to the format changes that document
+  in the same pull request.
