@@ -248,8 +248,11 @@ may itself be running inside it.
   ```
 
 - `Pack` checks the tables and sources, then makes the same untagged
-  build twice and compares the bytes. In CI the build is also compared
-  with the highest release, through `--previous`.
+  build twice and compares the bytes. CI also finds the highest release
+  and passes its pack as `--previous <pack>`, which `changes.json` needs
+  for its comparison. `build` does not look for a release itself: without
+  `--previous`, as below, it skips the comparison and lists every rule as
+  added.
 
   ```sh
   cargo run --locked -- check

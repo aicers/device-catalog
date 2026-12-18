@@ -30,6 +30,12 @@ cargo run --locked -- check
 cargo run --locked -- build
 ```
 
+`changes.json` compares the pack with the previous release only when
+`build` is given that release's pack, as `--previous <pack>`. CI and the
+release job find the pack and pass it. `build` never looks for a release
+itself: run as above, it skips the comparison and lists every rule as
+added.
+
 ## Releases
 
 Each release is one pack version, tagged `vYYYYMMDD.N`. Its assets are
