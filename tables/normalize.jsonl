@@ -50,6 +50,7 @@
 {"kind":"vendor","value":"Aruba"}
 {"kind":"vendor","value":"Askey"}
 {"kind":"vendor","value":"ASUS"}
+{"kind":"vendor","value":"AUMOVIO"}
 {"kind":"vendor","value":"Avaya"}
 {"kind":"vendor","value":"AVM"}
 {"kind":"vendor","value":"Axis Communications"}
@@ -57,6 +58,7 @@
 {"kind":"vendor","value":"Belkin"}
 {"kind":"vendor","value":"Bilian Electronic"}
 {"kind":"vendor","value":"BlackBerry"}
+{"kind":"vendor","value":"Bosch"}
 {"kind":"vendor","value":"Bose"}
 {"kind":"vendor","value":"Bouffalo Lab"}
 {"kind":"vendor","value":"Breas Medical"}
@@ -128,8 +130,10 @@
 {"kind":"vendor","value":"Hewlett Packard Enterprise"}
 {"kind":"vendor","value":"Hikvision"}
 {"kind":"vendor","value":"Hisense"}
+{"kind":"vendor","value":"Hitachi"}
 {"kind":"vendor","value":"Hitron"}
 {"kind":"vendor","value":"HMD Global"}
+{"kind":"vendor","value":"Honeywell"}
 {"kind":"vendor","value":"Honor"}
 {"kind":"vendor","value":"HP"}
 {"kind":"vendor","value":"HTC"}
@@ -148,6 +152,7 @@
 {"kind":"vendor","value":"Kanghai Information System"}
 {"kind":"vendor","value":"Kaon"}
 {"kind":"vendor","value":"KST technology"}
+{"kind":"vendor","value":"Kyocera"}
 {"kind":"vendor","value":"LCFC"}
 {"kind":"vendor","value":"Lenovo"}
 {"kind":"vendor","value":"Lexmark"}
@@ -184,7 +189,9 @@
 {"kind":"vendor","value":"OPPO"}
 {"kind":"vendor","value":"Oracle"}
 {"kind":"vendor","value":"Palo Alto Networks"}
+{"kind":"vendor","value":"Panasonic"}
 {"kind":"vendor","value":"Pegatron"}
+{"kind":"vendor","value":"Philips"}
 {"kind":"vendor","value":"Polycom"}
 {"kind":"vendor","value":"Potter Electric Signal"}
 {"kind":"vendor","value":"Power Electronics"}
