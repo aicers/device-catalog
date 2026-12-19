@@ -381,6 +381,7 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         "Siemens Energy Global GmbH & Co. KG",
         "D-LINK SYSTEMS, INC.",
         "Nokia Bell Labs",
+        "NXP (China) Management Ltd.",
     ] {
         assert_eq!(vendor_of(name), None, "{name}");
     }
@@ -407,6 +408,7 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
             "Cloud Network Technology Singapore",
         ),
         ("NXP France Semiconductors France", "NXP"),
+        ("NXP India Private Limited", "NXP"),
         ("FLEXTRONICS TECHNOLOGIES (INDIA) PVT LTD", "Flex"),
         ("FLEXTRONICS TECHNOLOGIES MEXICO", "Flex"),
         // "Nokia Shanghai Bell Co., Ltd." with the place left out.
@@ -444,6 +446,7 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         ("MA-L 000A08", "000a08", 24, "Alps Alpine"),
         ("MA-L 0439CB", "0439cb", 24, "Haier"),
         ("MA-L CCB691", "ccb691", 24, "NEC"),
+        ("MA-L C095DA", "c095da", 24, "NXP"),
     ] {
         let found = converted
             .rules
