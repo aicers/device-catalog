@@ -6,3 +6,291 @@
 {"kind":"os_family","value":"bsd","display":"BSD"}
 {"kind":"os_family","value":"chromeos","display":"ChromeOS"}
 {"kind":"os_family","value":"embedded","display":"Embedded"}
+{"kind":"os_name","value":"macOS","family":"macos"}
+{"kind":"os_name","value":"iOS","family":"ios"}
+{"kind":"os_name","value":"Android","family":"android"}
+{"kind":"os_name","value":"ChromeOS","family":"chromeos"}
+{"kind":"os_name","value":"Ubuntu","family":"linux"}
+{"kind":"os_name","value":"Debian","family":"linux"}
+{"kind":"os_name","value":"Raspbian","family":"linux"}
+{"kind":"os_name","value":"Fedora","family":"linux"}
+{"kind":"os_name","value":"FreeBSD","family":"bsd"}
+{"kind":"os_name","value":"NetBSD","family":"bsd"}
+{"kind":"os_name","value":"tvOS","family":"embedded"}
+{"kind":"os_name","value":"audioOS","family":"embedded"}
+{"kind":"os_name","value":"webOS","family":"embedded"}
+{"kind":"os_name","value":"Cisco IOS","family":"embedded"}
+{"kind":"os_name","value":"RouterOS","family":"embedded"}
+{"kind":"os_name","value":"VxWorks","family":"embedded"}
+{"kind":"os_name","value":"VRP","family":"embedded"}
+{"kind":"os_name","value":"ScreenOS","family":"embedded"}
+{"kind":"os_name","value":"Comware","family":"embedded"}
+{"kind":"vendor","value":"2Wire"}
+{"kind":"vendor","value":"3Com"}
+{"kind":"vendor","value":"ABB"}
+{"kind":"vendor","value":"Abbott"}
+{"kind":"vendor","value":"Accton"}
+{"kind":"vendor","value":"Actiontec"}
+{"kind":"vendor","value":"ADB"}
+{"kind":"vendor","value":"Adtran"}
+{"kind":"vendor","value":"Aerohive Networks"}
+{"kind":"vendor","value":"AI-Link"}
+{"kind":"vendor","value":"Alcatel-Lucent"}
+{"kind":"vendor","value":"Alcatel-Lucent Enterprise"}
+{"kind":"vendor","value":"Alps Alpine"}
+{"kind":"vendor","value":"AltoBeam"}
+{"kind":"vendor","value":"Amazon"}
+{"kind":"vendor","value":"AMPAK"}
+{"kind":"vendor","value":"Annapurna Labs"}
+{"kind":"vendor","value":"APC"}
+{"kind":"vendor","value":"Aplex Technology"}
+{"kind":"vendor","value":"Apple"}
+{"kind":"vendor","value":"Arcadyan"}
+{"kind":"vendor","value":"Arista Networks"}
+{"kind":"vendor","value":"Aruba"}
+{"kind":"vendor","value":"Askey"}
+{"kind":"vendor","value":"ASUS"}
+{"kind":"vendor","value":"Avaya"}
+{"kind":"vendor","value":"AVM"}
+{"kind":"vendor","value":"Axis Communications"}
+{"kind":"vendor","value":"AzureWave"}
+{"kind":"vendor","value":"Belkin"}
+{"kind":"vendor","value":"Bilian Electronic"}
+{"kind":"vendor","value":"BlackBerry"}
+{"kind":"vendor","value":"Bose"}
+{"kind":"vendor","value":"Bouffalo Lab"}
+{"kind":"vendor","value":"Breas Medical"}
+{"kind":"vendor","value":"BrightSign"}
+{"kind":"vendor","value":"Broadcom"}
+{"kind":"vendor","value":"Brocade"}
+{"kind":"vendor","value":"BRS Sistemas Eletrônicos"}
+{"kind":"vendor","value":"Buffalo"}
+{"kind":"vendor","value":"Calix"}
+{"kind":"vendor","value":"Cambium Networks"}
+{"kind":"vendor","value":"Canon"}
+{"kind":"vendor","value":"China Dragon Technology"}
+{"kind":"vendor","value":"China Mobile"}
+{"kind":"vendor","value":"Chipsea"}
+{"kind":"vendor","value":"Chuangwei-RGB"}
+{"kind":"vendor","value":"Ciena"}
+{"kind":"vendor","value":"CIG Shanghai"}
+{"kind":"vendor","value":"Cisco"}
+{"kind":"vendor","value":"Cloud Network Technology Singapore"}
+{"kind":"vendor","value":"CommScope"}
+{"kind":"vendor","value":"Compal"}
+{"kind":"vendor","value":"CRDE"}
+{"kind":"vendor","value":"CVTE"}
+{"kind":"vendor","value":"D-Link"}
+{"kind":"vendor","value":"Dahua"}
+{"kind":"vendor","value":"DAVE"}
+{"kind":"vendor","value":"Dell"}
+{"kind":"vendor","value":"DEUTA-WERKE"}
+{"kind":"vendor","value":"Digium"}
+{"kind":"vendor","value":"Dorlet"}
+{"kind":"vendor","value":"DrayTek"}
+{"kind":"vendor","value":"EA Elektro-Automatik"}
+{"kind":"vendor","value":"Earda"}
+{"kind":"vendor","value":"ECS"}
+{"kind":"vendor","value":"Edgecore Networks"}
+{"kind":"vendor","value":"eero"}
+{"kind":"vendor","value":"EM Microelectronic"}
+{"kind":"vendor","value":"Epson"}
+{"kind":"vendor","value":"Ericsson"}
+{"kind":"vendor","value":"Espressif"}
+{"kind":"vendor","value":"Ewon"}
+{"kind":"vendor","value":"Extreme Networks"}
+{"kind":"vendor","value":"EZVIZ"}
+{"kind":"vendor","value":"Fast Technologies"}
+{"kind":"vendor","value":"Fiberhome"}
+{"kind":"vendor","value":"Flex"}
+{"kind":"vendor","value":"FN-Link"}
+{"kind":"vendor","value":"Fortinet"}
+{"kind":"vendor","value":"Foxconn"}
+{"kind":"vendor","value":"Freebox"}
+{"kind":"vendor","value":"Fugui Electronics"}
+{"kind":"vendor","value":"Fujitsu"}
+{"kind":"vendor","value":"Funshion"}
+{"kind":"vendor","value":"Gallagher"}
+{"kind":"vendor","value":"Gaoshengda"}
+{"kind":"vendor","value":"Garmin"}
+{"kind":"vendor","value":"Gemtek"}
+{"kind":"vendor","value":"Gigabyte"}
+{"kind":"vendor","value":"Goertek"}
+{"kind":"vendor","value":"Gogo Business Aviation"}
+{"kind":"vendor","value":"Gongjin Electronics"}
+{"kind":"vendor","value":"Google"}
+{"kind":"vendor","value":"Grossenbacher Systeme"}
+{"kind":"vendor","value":"GSD Viet Nam Technology"}
+{"kind":"vendor","value":"Guan Show"}
+{"kind":"vendor","value":"H3C"}
+{"kind":"vendor","value":"Haier"}
+{"kind":"vendor","value":"HEITEC"}
+{"kind":"vendor","value":"Hewlett Packard Enterprise"}
+{"kind":"vendor","value":"Hikvision"}
+{"kind":"vendor","value":"Hisense"}
+{"kind":"vendor","value":"Hitron"}
+{"kind":"vendor","value":"HMD Global"}
+{"kind":"vendor","value":"Honor"}
+{"kind":"vendor","value":"HP"}
+{"kind":"vendor","value":"HTC"}
+{"kind":"vendor","value":"Huaqin"}
+{"kind":"vendor","value":"Huawei"}
+{"kind":"vendor","value":"HUMAX"}
+{"kind":"vendor","value":"IBM"}
+{"kind":"vendor","value":"iComm Semiconductor"}
+{"kind":"vendor","value":"Infinix"}
+{"kind":"vendor","value":"Ingram Micro"}
+{"kind":"vendor","value":"Integrated Device Technology"}
+{"kind":"vendor","value":"Intel"}
+{"kind":"vendor","value":"Intelbras"}
+{"kind":"vendor","value":"itel"}
+{"kind":"vendor","value":"Juniper Networks"}
+{"kind":"vendor","value":"Kanghai Information System"}
+{"kind":"vendor","value":"Kaon"}
+{"kind":"vendor","value":"KST technology"}
+{"kind":"vendor","value":"LCFC"}
+{"kind":"vendor","value":"Lenovo"}
+{"kind":"vendor","value":"Lexmark"}
+{"kind":"vendor","value":"LG Electronics"}
+{"kind":"vendor","value":"LG Innotek"}
+{"kind":"vendor","value":"Liesheng Electronic"}
+{"kind":"vendor","value":"Linksys"}
+{"kind":"vendor","value":"Lite-On"}
+{"kind":"vendor","value":"MB connect line"}
+{"kind":"vendor","value":"Mellanox"}
+{"kind":"vendor","value":"Mercury"}
+{"kind":"vendor","value":"Meta"}
+{"kind":"vendor","value":"Microchip"}
+{"kind":"vendor","value":"Microsoft"}
+{"kind":"vendor","value":"Midea"}
+{"kind":"vendor","value":"MikroTik"}
+{"kind":"vendor","value":"Mist Systems"}
+{"kind":"vendor","value":"Mitel"}
+{"kind":"vendor","value":"MitraStar"}
+{"kind":"vendor","value":"Mitsubishi Electric"}
+{"kind":"vendor","value":"Monnit"}
+{"kind":"vendor","value":"Motorola Mobility"}
+{"kind":"vendor","value":"MSI"}
+{"kind":"vendor","value":"Murata"}
+{"kind":"vendor","value":"NEC"}
+{"kind":"vendor","value":"NetApp"}
+{"kind":"vendor","value":"NETGEAR"}
+{"kind":"vendor","value":"Nintendo"}
+{"kind":"vendor","value":"Nokia"}
+{"kind":"vendor","value":"Nortel"}
+{"kind":"vendor","value":"NXP"}
+{"kind":"vendor","value":"Ohsung"}
+{"kind":"vendor","value":"OnePlus"}
+{"kind":"vendor","value":"OPPO"}
+{"kind":"vendor","value":"Oracle"}
+{"kind":"vendor","value":"Palo Alto Networks"}
+{"kind":"vendor","value":"Pegatron"}
+{"kind":"vendor","value":"Polycom"}
+{"kind":"vendor","value":"Potter Electric Signal"}
+{"kind":"vendor","value":"Power Electronics"}
+{"kind":"vendor","value":"Qingdao Intelligent&Precise Electronics"}
+{"kind":"vendor","value":"Quanta"}
+{"kind":"vendor","value":"Quectel"}
+{"kind":"vendor","value":"Raisecom"}
+{"kind":"vendor","value":"RCH"}
+{"kind":"vendor","value":"realme"}
+{"kind":"vendor","value":"Renesas"}
+{"kind":"vendor","value":"Ring"}
+{"kind":"vendor","value":"Rockwell Automation"}
+{"kind":"vendor","value":"Roku"}
+{"kind":"vendor","value":"Ruckus"}
+{"kind":"vendor","value":"Ruijie Networks"}
+{"kind":"vendor","value":"Sagemcom"}
+{"kind":"vendor","value":"Samsung"}
+{"kind":"vendor","value":"Samsung Electro-Mechanics"}
+{"kind":"vendor","value":"Sercomm"}
+{"kind":"vendor","value":"Sernet"}
+{"kind":"vendor","value":"Sharp"}
+{"kind":"vendor","value":"Sicon"}
+{"kind":"vendor","value":"Siemens"}
+{"kind":"vendor","value":"Silicon Labs"}
+{"kind":"vendor","value":"Sky UK"}
+{"kind":"vendor","value":"Skyworth"}
+{"kind":"vendor","value":"Sonos"}
+{"kind":"vendor","value":"Sony"}
+{"kind":"vendor","value":"Star-Net"}
+{"kind":"vendor","value":"Sundray"}
+{"kind":"vendor","value":"Sunitec"}
+{"kind":"vendor","value":"SuperElectron"}
+{"kind":"vendor","value":"T&W Electronics"}
+{"kind":"vendor","value":"Tattile"}
+{"kind":"vendor","value":"TCL"}
+{"kind":"vendor","value":"TECNO"}
+{"kind":"vendor","value":"Telink"}
+{"kind":"vendor","value":"Tenda"}
+{"kind":"vendor","value":"Texas Instruments"}
+{"kind":"vendor","value":"Thomson"}
+{"kind":"vendor","value":"Tiama"}
+{"kind":"vendor","value":"Tianyi Comheart"}
+{"kind":"vendor","value":"Tinno"}
+{"kind":"vendor","value":"Tmall"}
+{"kind":"vendor","value":"Toshiba"}
+{"kind":"vendor","value":"TP-Link"}
+{"kind":"vendor","value":"Tuya"}
+{"kind":"vendor","value":"Ubee Interactive"}
+{"kind":"vendor","value":"Ubiquiti"}
+{"kind":"vendor","value":"Ungermann-Bass"}
+{"kind":"vendor","value":"Unionman"}
+{"kind":"vendor","value":"Universal Electronics"}
+{"kind":"vendor","value":"USI"}
+{"kind":"vendor","value":"Vaddio"}
+{"kind":"vendor","value":"Vantiva"}
+{"kind":"vendor","value":"Vision Systems Safety Tech"}
+{"kind":"vendor","value":"vivo"}
+{"kind":"vendor","value":"Vizio"}
+{"kind":"vendor","value":"VusionGroup"}
+{"kind":"vendor","value":"WCH"}
+{"kind":"vendor","value":"Wistron"}
+{"kind":"vendor","value":"WNC"}
+{"kind":"vendor","value":"Xerox"}
+{"kind":"vendor","value":"Xiaomi"}
+{"kind":"vendor","value":"Yealink"}
+{"kind":"vendor","value":"YOUHUA Technology"}
+{"kind":"vendor","value":"Yuyama"}
+{"kind":"vendor","value":"Zebra Technologies"}
+{"kind":"vendor","value":"ZTE"}
+{"kind":"vendor","value":"Zyxel"}
+{"kind":"product","value":"adtran:netvanta"}
+{"kind":"product","value":"allegro:romsshell"}
+{"kind":"product","value":"apple:safari"}
+{"kind":"product","value":"arris:ssh"}
+{"kind":"product","value":"attachmate:reflection"}
+{"kind":"product","value":"attachmate:reflection_for_secure_it"}
+{"kind":"product","value":"bitvise:winsshd"}
+{"kind":"product","value":"cisco:ssh"}
+{"kind":"product","value":"dropbear_ssh_project:dropbear_ssh"}
+{"kind":"product","value":"fressh:fressh"}
+{"kind":"product","value":"globalscape:secure_ftp_server"}
+{"kind":"product","value":"gnu:wget"}
+{"kind":"product","value":"google:chrome"}
+{"kind":"product","value":"h3c:ssh"}
+{"kind":"product","value":"haxx:curl"}
+{"kind":"product","value":"hp:integrated_lights-out"}
+{"kind":"product","value":"hp:ssh_server"}
+{"kind":"product","value":"hp:vms_sftp_server"}
+{"kind":"product","value":"huawei:vrp"}
+{"kind":"product","value":"ipswitch:moveit_dmz"}
+{"kind":"product","value":"ipswitch:ws_ftp"}
+{"kind":"product","value":"juniper:netscreen"}
+{"kind":"product","value":"lancom:ssh"}
+{"kind":"product","value":"libssh:libssh"}
+{"kind":"product","value":"microsoft:edge"}
+{"kind":"product","value":"mocana:embedded_ssh_server"}
+{"kind":"product","value":"mozilla:firefox"}
+{"kind":"product","value":"openbsd:openssh"}
+{"kind":"product","value":"paramiko:paramiko"}
+{"kind":"product","value":"pragma_systems:fortressssh_server"}
+{"kind":"product","value":"process_software:multinet"}
+{"kind":"product","value":"progress:moveit_transfer"}
+{"kind":"product","value":"rhinosoft:serv-u"}
+{"kind":"product","value":"ruijie:ssh"}
+{"kind":"product","value":"ssh:tectia_server"}
+{"kind":"product","value":"sun:ssh"}
+{"kind":"product","value":"vandyke:vshell"}
+{"kind":"product","value":"weonlydo:ssh_server"}
+{"kind":"product","value":"xlight:ftp_server"}

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Proposes a source update as a pull request: opens one, or updates the
+# one that is open.
+#
+#   propose-update.sh DIR
+#
+# DIR holds what the update job left: `paths`, the files
+# `device-catalog update` wrote, one to a line; `files/`, those files at
+# the same paths; and `body.md`, the pull request body.
+#
+# The open update pull request is the one into `main` that github-actions
+# opened from a branch of this repository named `source-updates/...`. When
+# there is one, the files are committed on top of its branch, which keeps
+# every commit people added to it, and its body is replaced. Otherwise a
+# new branch, NEW_BRANCH, is made from the commit checked out, and a new
+# pull request opened from it. Nothing is ever force-pushed.
+#
+# Needs `gh` with GH_TOKEN, the repository in GH_REPO, the new branch's
+# name in NEW_BRANCH, and a checkout of `main` whose `origin` the token
+# may push to.
+set -euo pipefail
+
+dir="$1"
+title='chore(sources): update the pinned public sources'
+prefix='source-updates/'
+
+ours="select((.isCrossRepository | not)"
+ours+=" and .author.login == \"app/github-actions\""
+ours+=" and (.headRefName | startswith(\"${prefix}\")))"
+open="$(gh pr list --repo "${GH_REPO}" --state open --base main --limit 100 \
+  --json number,headRefName,isCrossRepository,author \
+  --jq "[.[] | ${ours}] | first // empty | \"\(.number) \(.headRefName)\"")"
+
+if [ -n "${open}" ]; then
+  number="${open%% *}"
+  branch="${open#* }"
+  git fetch --quiet --no-tags origin \
+    "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+  git checkout --quiet -B "${branch}" "refs/remotes/origin/${branch}"
+else
+  number=""
+  branch="${NEW_BRANCH}"
+  git checkout --quiet -b "${branch}"
+fi
+
+while IFS= read -r path; do
+  case "${path}" in
+    sources/*) ;;
+    *)
+      echo "not a file under sources/: ${path}" >&2
+      exit 1
+      ;;
+  esac
+  case "/${path}/" in
+    */../*)
+      echo "not a file under sources/: ${path}" >&2
+      exit 1
+      ;;
+  esac
+  mkdir -p "$(dirname "${path}")"
+  cp "${dir}/files/${path}" "${path}"
+done <"${dir}/paths"
+
+git add -- sources
+if git diff --cached --quiet; then
+  echo "${branch} already has these sources."
+else
+  git -c user.name='github-actions[bot]' \
+    -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+    commit --quiet --file - <<'MESSAGE'
+Update the pinned public sources
+
+Moves the sources whose files the build reads have changed to their
+latest versions. The pull request body summarizes what that changes in
+the pack.
+MESSAGE
+  git push --quiet origin "HEAD:refs/heads/${branch}"
+fi
+
+if [ -n "${number}" ]; then
+  gh pr edit "${number}" --repo "${GH_REPO}" --body-file "${dir}/body.md"
+else
+  gh pr create --repo "${GH_REPO}" --base main --head "${branch}" \
+    --title "${title}" --body-file "${dir}/body.md"
+fi

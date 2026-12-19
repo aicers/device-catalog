@@ -15,7 +15,7 @@ use tempfile::TempDir;
 /// 2026-12-18T12:32:19Z.
 pub(crate) const BUILT_AT: i64 = 1_797_597_139;
 
-const TABLES: [&str; 9] = [
+const TABLES: [&str; 13] = [
     "dhcp",
     "syn",
     "ssdp",
@@ -25,6 +25,10 @@ const TABLES: [&str; 9] = [
     "normalize",
     "products",
     "eol",
+    "vendor_map",
+    "os_map",
+    "device_type_map",
+    "ua_samples",
 ];
 const FAMILIES: [&str; 8] = [
     "windows", "macos", "ios", "android", "linux", "bsd", "chromeos", "embedded",
@@ -98,7 +102,7 @@ impl Repo {
     ) -> anyhow::Result<Built> {
         build(
             &self.load(),
-            converted,
+            converted.into(),
             version.parse::<Version>().unwrap(),
             Timestamp::from_second(BUILT_AT).unwrap(),
             previous,
@@ -200,4 +204,78 @@ pub(crate) fn converted(rules: &[(RuleFile, Value)]) -> Vec<Converted> {
         rules,
         dropped: Vec::new(),
     }]
+}
+
+/// Runs `git` in `dir` with a fixed identity, and returns its output.
+pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
+    let output = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "user.name=test", "-c", "user.email=test@example.com"])
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+/// A Git repository standing in for a source fetched at a commit.
+pub(crate) struct Upstream(TempDir);
+
+impl Upstream {
+    pub(crate) fn new() -> Self {
+        let upstream = Self(tempfile::tempdir().unwrap());
+        git(upstream.0.path(), &["init", "--quiet"]);
+        upstream
+    }
+
+    /// Commits the files, as they are given, and returns the commit.
+    pub(crate) fn commit(&self, files: &[(&str, &[u8])]) -> String {
+        for (path, bytes) in files {
+            let path = self.0.path().join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, bytes).unwrap();
+        }
+        git(self.0.path(), &["add", "."]);
+        git(
+            self.0.path(),
+            &["commit", "--quiet", "--allow-empty", "--message", "test"],
+        );
+        git(self.0.path(), &["rev-parse", "HEAD"])
+    }
+
+    /// Puts every commit of the repository into the build's cache for the
+    /// source `name`, so that the build finds them without fetching.
+    pub(crate) fn seed(&self, cache: &Path, name: &str) {
+        let bare = cache.join(format!("{name}.git"));
+        fs::create_dir_all(&bare).unwrap();
+        git(&bare, &["init", "--quiet", "--bare"]);
+        let from = self.0.path().to_str().unwrap();
+        git(
+            &bare,
+            &["fetch", "--quiet", from, "+refs/heads/*:refs/heads/*"],
+        );
+    }
+}
+
+impl Repo {
+    /// Adds a fetched source pinned at `commit`. Its address is one no
+    /// fetch can reach without leaving this machine: a commit the cache
+    /// does not hold fails at once.
+    pub(crate) fn fetched_source(&self, name: &str, commit: &str) {
+        let mut description = source(name);
+        description["version"] = json!(commit);
+        description["url"] = json!(format!("https://127.0.0.1:0/{name}"));
+        self.source(name, &description);
+    }
 }

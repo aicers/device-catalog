@@ -92,3 +92,31 @@ fn the_gate_waits_for_every_other_job() {
     assert_eq!(needs, others);
     assert_eq!(ci["permissions"], json!({"contents": "read"}));
 }
+
+#[test]
+fn the_source_update_writes_only_to_propose_and_needs_no_secret() {
+    let workflows = workflows();
+    let (text, update) = &workflows["update-sources.yml"];
+    assert_eq!(
+        update["on"],
+        json!({"schedule": [{"cron": "0 5 * * 1"}], "workflow_dispatch": null})
+    );
+    assert_eq!(update["permissions"], json!({}));
+    let jobs = update["jobs"].as_object().unwrap();
+    assert_eq!(jobs.len(), 2);
+    assert_eq!(jobs["update"]["permissions"], json!({"contents": "read"}));
+    assert_eq!(
+        jobs["propose"]["permissions"],
+        json!({"contents": "write", "pull-requests": "write"})
+    );
+    assert_eq!(jobs["propose"]["needs"], "update");
+    // The default token is the only credential, and nothing starts CI.
+    assert!(!text.contains("secrets"));
+    assert!(!text.to_lowercase().contains("gh workflow"));
+    for job in jobs.values() {
+        assert!(job["permissions"].get("actions").is_none());
+    }
+    // The job that fetches and builds keeps no credential in its checkout.
+    let checkout = &jobs["update"]["steps"][0];
+    assert_eq!(checkout["with"]["persist-credentials"], false);
+}

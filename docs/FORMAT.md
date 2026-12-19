@@ -8,6 +8,8 @@ names the file and line where there is one, as for a row of a table.
 Otherwise it names what it is about:
 
 - a rule converted from a source: the source and its name for the rule
+- an OS version a source rule adds to `normalize.jsonl`: the version and
+  its OS name
 - a missing `os_family` row: `normalize.jsonl`
 - anything under `sources/`, or a missing or unknown file: the file or
   directory
@@ -177,7 +179,10 @@ all that are there must hold. A condition that is a list is not empty.
 
 #### `normalize.jsonl`
 
-The names the rules may use.
+The names the rules may use: the rows of `tables/normalize.jsonl`, then
+the OS versions the source rules give that the table does not have under
+their OS name, one row each, in OS name and version order. A version the
+table has, or another source rule already added, is not added again.
 
 - `kind`: `os_family`, `os_name`, `os_version`, `vendor` or `product`
 - `value`: the name; not empty, and without whitespace around it. On an
@@ -199,8 +204,18 @@ How a source's product names map to products. No two rows have the same
 `source` and `name`.
 
 - `source`: the name of a source in `sources/`
-- `name`: the product's name in that source; not blank
+- `name`: the product's name in that source; not blank. For `recog` it is
+  the fingerprint's fixed `service.vendor`, a colon and its fixed
+  `service.product`, as in `OpenBSD:OpenSSH`, because Recog gives products
+  of different companies one name, such as `SSH`; without a
+  `service.vendor` it is the `service.product` alone. For `uap-core` it is
+  the user agent family exactly as ua-parser gives it, as in
+  `Chrome Mobile`.
 - `product`: a `product` of `normalize.jsonl`
+
+A uap-core row's `name` must be a family a user agent of
+`tables/ua_samples.jsonl` shows ua-parser giving; see
+[`ua_samples.jsonl`](#ua_samplesjsonl).
 
 #### `eol.jsonl`
 
@@ -209,8 +224,14 @@ Reserved. Always empty.
 #### `ua/regexes.json`
 
 The content of uap-core's `regexes.yaml` as JSON: an object whose
-`user_agent_parsers`, `os_parsers` and `device_parsers` are lists. The
-lists are empty while no such source is in `sources/`.
+`user_agent_parsers`, `os_parsers` and `device_parsers` are lists of
+parsers, in uap-core's order, each an object with the parser's cells. The
+lists are empty while `uap-core` is not in `sources/`.
+
+The file is read with the Rust `ua-parser` crate 0.2, as its `Regexes`.
+A parser that crate cannot build an extractor of is left out and listed in
+the dropped list, and the build fails unless the crate makes an extractor
+of the whole file.
 
 #### `NOTICE`
 
@@ -223,9 +244,9 @@ The copyright notice and license text of every source.
 - `built_at`: the committer time of the commit the pack was built from, in
   RFC 3339 and UTC
 - `sources`: each source's `name`, `version`, `license` and `url`. A
-  source whose copies are committed here also has `files`, a list of
-  `{ name, sha256 }`, and its `version` is the date the copies were
-  fetched.
+  source whose copies are committed here, `ieee-ra`, also has `files`, a
+  list of `{ name, sha256 }`, and its `version` is the date the copies
+  were fetched.
 - `files`: the SHA-256 digest of every file in the pack but
   `manifest.json`, by path
 
@@ -254,12 +275,15 @@ sources at the same versions, give the same bytes.
 
 ## `tables/`: what people write
 
-Each table has the rows of the pack file of the same name: `dhcp.jsonl`,
-`syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`, `roles.jsonl`, `ua_map.jsonl`,
-`normalize.jsonl`, `products.jsonl` and `eol.jsonl`. The other rule files
-come from sources alone. All nine are always there, with no blank lines
-and no other files beside them. A file or directory whose name starts
-with a dot is the exception: it is ignored, and never put in the pack.
+The tables are `dhcp.jsonl`, `syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`,
+`roles.jsonl`, `ua_map.jsonl`, `normalize.jsonl`, `products.jsonl` and
+`eol.jsonl`, each with the rows of the pack file of the same name, and the
+mapping tables `vendor_map.jsonl`, `os_map.jsonl` and
+`device_type_map.jsonl` and the samples `ua_samples.jsonl`, which are not
+put in the pack. The other rule files come from sources alone. All
+thirteen are always there, with no blank lines and no other files beside
+them. A file or directory whose name starts with a dot is the exception:
+it is ignored, and never put in the pack, so it cannot be a table.
 
 Rows of the first six are rules, and also say why they hold.
 
@@ -269,7 +293,9 @@ Rows of the first six are rules, and also say why they hold.
     was taken (`YYYY-MM-DD`, a calendar date) and the device, including
     the system it ran; `device` is not blank
   - `{ "kind": "source_rule", "source", "rule" }`: a rule of a source in
-    `sources/`, by the name the source gives it; `rule` is not blank
+    `sources/`, by the name the source gives it; `rule` is not blank. The
+    name of a rule of each source is given under
+    [How the sources become rules](#how-the-sources-become-rules).
 
 For example, with the line broken here to fit:
 
@@ -281,6 +307,66 @@ For example, with the line broken here to fit:
 ```
 
 A regular expression here that does not compile is an error.
+
+### The mapping tables
+
+They say what the names a source writes are in the vocabulary and the
+names of the pack. A name a mapping table gives must be in
+`normalize.jsonl`, of the kind it is used as. A row's `source` is the name
+of a source in `sources/`, and the text cells a row is looked up by are
+not empty and have no whitespace around them.
+
+#### `vendor_map.jsonl`
+
+A company name of a source, and the vendor it is. No two rows have the
+same `source` and `name`. One company has one vendor name whichever source
+writes it, and however it writes it: `Apple, Inc.` of `ieee-ra` and
+`Apple` of `recog` are both `Apple`.
+
+- `source`
+- `name`: the name as the source writes it, without whitespace around it:
+  an IEEE organization name, or a Recog `hw.vendor`
+- `vendor`: a `vendor` of `normalize.jsonl`
+
+#### `os_map.jsonl`
+
+What an operating system Recog describes is. Recog names one with three
+params, and they are read together: it writes Ubuntu and Debian in
+`os.vendor` alone, and gives Android and Chrome OS the `os.family`
+`Linux`. A row matches a fingerprint whose fixed values of those three are
+exactly the row's, a cell left out matching a param that is not there. No
+two rows match the same three.
+
+- `source`
+- `os.vendor?`, `os.family?`, `os.product?`: at least one of the last two
+- `os_family`
+- `os_name?`: an `os_name` of `normalize.jsonl` whose family is
+  `os_family`
+
+#### `device_type_map.jsonl`
+
+A kind of device a source names, and the `device_type` it is. No two rows
+have the same `source` and `name`.
+
+- `source`
+- `name`: a Recog `hw.device` or `os.device`
+- `device_type`
+
+#### `ua_samples.jsonl`
+
+User agents, each with the families ua-parser gives for it with the
+pinned uap-core. A family that is left out is not compared.
+
+- `user_agent`: the user agent; not empty
+- `families`: `{ user_agent?, os?, device? }`, at least one, none empty:
+  the family of the browser, the operating system and the device
+
+The build reads the pack's `ua/regexes.json` with the Rust `ua-parser`
+crate 0.2 and fails when it gives a sample another family, or when the
+`family` of a `ua_map.jsonl` row, by its `field`, or the `name` of a
+`uap-core` row of `products.jsonl`, as a browser family, is not one a
+sample shows it giving. That is how those names are known to be ones
+ua-parser gives.
 
 ## `sources/`: what the pack takes from others
 
@@ -316,22 +402,172 @@ Which sources are taken, and how:
 
 - Only sources under a permissive license (BSD, MIT, Apache) or in the
   public domain are taken. Sources under the GPL, LGPL or ODbL, paid
-  sources and sources for non-commercial use are not.
+  sources and sources for non-commercial use are not. The IEEE registry
+  is the one exception: the IEEE site states no terms of use for it, and
+  its `license` and `LICENSE` say so (aicers/taco RFC 0052, section 2.2).
 - The original files are not committed. The build fetches them at the
   pinned version. The one exception is the IEEE registry, whose past
   versions cannot be fetched again: its copies are committed.
 
+The sources, whose names the packs' readers use and which do not change:
+
+- `ieee-ra`: the MA-L, MA-M and MA-S lists of
+  `https://standards-oui.ieee.org/`, pinned as committed copies. No terms
+  of use are stated.
+- `recog`: `xml/dhcp_vendor_class.xml`, `xml/mdns_device-info_txt.xml`
+  and `xml/ssh_banners.xml` of `https://github.com/rapid7/recog`, pinned
+  to a commit. BSD-2-Clause.
+- `uap-core`: `regexes.yaml` of `https://github.com/ua-parser/uap-core`,
+  pinned to a commit. Apache-2.0.
+
+A source pinned to a commit is fetched with `git` from its `url`, which
+checks every object against its hash, so a file read at the commit is the
+file the commit holds. The repositories are kept, bare, in the directory
+`build` and `update` take as `--cache`, `target/sources` by default, and a
+commit already there is not fetched again. The build has no converter for
+any other source, and takes nothing from one but its notice.
+
+### The IEEE copies
+
+`sources/ieee-ra/files/` holds one copy of each list: `oui.csv` (MA-L,
+24-bit prefixes), `mam.csv` (MA-M, 28-bit) and `oui36.csv` (MA-S, 36-bit),
+named as IEEE names the lists. A copy is CSV as RFC 4180 writes it, with
+line feeds:
+
+- the header `Assignment,Organization Name`
+- one row for each prefix and organization name IEEE lists, in prefix and
+  then name order, each once: the prefix as IEEE writes it, 6, 7 or 9
+  uppercase hexadecimal digits, and the name without whitespace around
+  it. IEEE's other cells, the registry and the address, are left out.
+- a cell in double quotes only when it has a comma, a double quote, a line
+  break or whitespace around it, or is empty, a double quote in it doubled
+
+The build reads the copies alone and never connects to IEEE. A copy that
+is not in this form stops the build.
+
+## How the sources become rules
+
+Every source:
+
+- A rule's `id` does not depend on the order of the source's rules, or on
+  the rules added beside it, so it stays the same from one version of the
+  source to the next while the rule itself does.
+- A name the source writes becomes a name of the pack through a mapping
+  table. A name no table maps is left out: the cell it would fill stays
+  empty, and the dropped list says so. A rule left with nothing to give is
+  left out, and the dropped list says so.
+- Only values the source fixes are taken. A value the source takes from a
+  capture group, or fills in from other values, as in `{hw.model}`, is
+  taken to be not there.
+
+### `ieee-ra`: `oui.jsonl`
+
+- A prefix gives one rule with its `prefix` in lowercase, `bits` from its
+  list and `grade` `medium`. Its `id` is `oui-` and the lowercase prefix,
+  so a company that is renamed or changes hands changes the rule and not
+  its `id`.
+- `vendor` is what `vendor_map.jsonl` maps the organization name to. A
+  prefix of `Private` or `IEEE Registration Authority` names no
+  manufacturer and gives no rule; neither does one whose name no row maps.
+- A prefix IEEE lists under more than one name gives a rule only when
+  every name maps to the same vendor.
+- A rule's name is its list and its prefix as IEEE writes them, as in
+  `MA-L 286FB9`.
+
+### `recog`: `dhcp_vendor_class.jsonl`, `mdns.jsonl` and `ssh.jsonl`
+
+A fingerprint of `xml/dhcp_vendor_class.xml` gives a
+`dhcp_vendor_class.jsonl` rule, one of `xml/mdns_device-info_txt.xml` an
+`mdns.jsonl` rule, and one of `xml/ssh_banners.xml` an `ssh.jsonl` rule.
+
+- A rule's name is the file and the fingerprint's pattern, as in
+  `xml/ssh_banners.xml ^OpenSSH_([\w.]+)$`. Its `id` is
+  `recog-dhcp-vendor-class-`, `recog-mdns-` or `recog-ssh-` and the first
+  16 lowercase hexadecimal digits of the SHA-256 of that pattern. Two
+  fingerprints of one file with the same pattern are both left out.
+- `pattern` is the fingerprint's pattern, with its `flags` before it as
+  inline flags: `REG_ICASE` as `(?i)` and `REG_MULTILINE` as `(?m)`. A
+  fingerprint with any other flag is left out.
+- `vendor` comes from `hw.vendor` alone, through `vendor_map.jsonl`:
+  `os.vendor` and `service.vendor` do not name the device's maker.
+- `device_type` comes from `hw.device`, or from `os.device` when there is
+  no `hw.device`, through `device_type_map.jsonl`.
+- `os_family` and `os_name` come from `os.vendor`, `os.family` and
+  `os.product` together, through `os_map.jsonl`, when there is an
+  `os.family` or an `os.product`. A fixed `os.version` of a rule that has
+  an `os_name` is its `os_version`, and the pack's `normalize.jsonl` gets
+  a row for it under that name; one of a rule without an `os_name` is left
+  out.
+- `grade` is `medium` for a rule that gives a `device_type`, an
+  `os_family` or an `os_name`, or an SSH `product`, and `low` for one that
+  gives a vendor alone. It is decided on what is left once the unmapped
+  names are left out. Recog's own certainty is not used.
+- Every example of the fingerprint must match the rule's pattern; a
+  fingerprint whose rule misses one is left out. An example Recog keeps in
+  a file of its own is not checked, and one in base64 is decoded first. An
+  example of an SSH rule with a `version_group` must give the example's
+  `service.version` in that group.
+
+mDNS:
+
+- Only fingerprints of the TXT keys `md`, `ty`, `model`, `mdl`, `usb_MDL`,
+  `usb_MFG`, `mfg`, `manufacturer`, `product` and `am` are taken. A
+  fingerprint of another key, such as `osxvers`, is left out.
+- Recog matches the whole `key=value` string. The rule has the key as
+  `txt_key`, no `service`, and a `pattern` that matches the value alone:
+  the pattern without `<key>=` after its leading `^`. A pattern that does
+  not start with `^`, inline flags around it, the key and `=` is left out.
+  An example is matched without its `key=` too.
+
+SSH:
+
+- `pattern` matches the banner without its leading `SSH-<version>-`, as
+  Recog's does.
+- `product` is what `products.jsonl` maps the fingerprint's
+  `service.vendor` and `service.product`, written as given there, to.
+  Recog uses one product name, such as `SSH`, for several companies,
+  which the vendor tells apart.
+- `version_group` is the capture group of `service.version`. A version the
+  fingerprint fixes rather than captures gives none, and neither does a
+  rule without a `product`.
+
+### `uap-core`: `ua/regexes.json`
+
+`regexes.yaml` becomes `ua/regexes.json` as it is, without the parsers the
+Rust `ua-parser` crate 0.2 cannot build an extractor of. A parser's name
+is its list and its `regex`, as in `os_parsers (Windows NT 10\.0)`; that
+is also the `rule` of a `source_rule` evidence of uap-core.
+
 ### The dropped list
 
-A source rule whose regular expression does not compile does not stop the
-build. It is left out of the pack and listed in `dropped.jsonl`, which the
-build writes beside the pack and which is not part of the pack. A row is:
+A source rule the pack does not take, or takes without a cell, does not
+stop the build. It is listed in `dropped.jsonl`, which the build writes
+beside the pack and which is not part of the pack, one row for each rule
+left out and one for each cell left empty, in source, rule, field and
+reason order. A row is:
 
 - `source`: the name of the source
-- `rule`: the source's name for the rule
-- `field?`: the cell that was left empty. Not there when the whole rule
-  was left out.
+- `rule`: the source's name for the rule, as given above for each source
+- `field?`: the cell that was left empty: `vendor`, `device_type`,
+  `os_family`, `os_version`, `product` or `version_group`. Not there when
+  the whole rule was left out.
 - `reason`
+
+A source rule is listed when:
+
+- its regular expression does not compile
+- a name in it has no row in a mapping table or `products.jsonl`, which
+  empties the cell
+- it has a flag the build does not know, or two fingerprints of one file
+  share its pattern
+- an mDNS fingerprint is of a TXT key not taken, or its pattern does not
+  start with its key
+- an example of the fingerprint does not match the rule
+- it gives a version with no `os_name` or no `product` to belong to, which
+  empties `os_version` or `version_group`
+- nothing is left for it to give
+- its prefix names no manufacturer, or maps to more than one vendor
+- for uap-core, ua-parser cannot build an extractor of the parser
 
 A source rule that breaks the format in any other way is an error in its
 conversion, and stops the build.

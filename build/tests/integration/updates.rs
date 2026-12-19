@@ -1,0 +1,413 @@
+//! What the weekly update takes from the latest sources, and the build of
+//! sources fetched at their pinned commits.
+
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+use device_catalog_build::{
+    pack::Pack,
+    update::{Latest, REOPEN_NOTICE, Updated, update},
+};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+use crate::{
+    converts::{DHCP, DHCP_XML, MDNS, MDNS_XML, REGEXES_YAML, SSH, SSH_XML, repo, rows},
+    ieee::{MAL, ieee_source},
+    repo::{Repo, Upstream, git},
+};
+
+/// A repository whose `recog` and `uap-core` are pinned to commits of
+/// stand-in upstreams that the cache already holds, and whose `ieee-ra`
+/// has committed copies.
+struct Setup {
+    repo: Repo,
+    cache: TempDir,
+    recog: Upstream,
+    uap: Upstream,
+    recog_commit: String,
+    uap_commit: String,
+}
+
+const MAM: [(&str, &str); 1] = [("70B3D51", "Apple, Inc.")];
+const MAS: [(&str, &str); 1] = [("8C1F64AFA", "HP Inc.")];
+
+fn setup() -> Setup {
+    let repo = repo();
+    let copy = |rows: &[(&str, &str)]| {
+        let mut rows = rows.to_vec();
+        rows.sort_unstable();
+        let mut text = String::from("Assignment,Organization Name\n");
+        for (prefix, name) in rows {
+            let name = if name.contains(',') {
+                format!("\"{name}\"")
+            } else {
+                name.to_owned()
+            };
+            text.push_str(&format!("{prefix},{name}\n"));
+        }
+        text
+    };
+    ieee_source(&repo, &copy(&MAL), &copy(&MAM), &copy(&MAS));
+    let mut maps = vec![
+        json!({"source": "recog", "name": "Apple", "vendor": "Apple"}),
+        json!({"source": "recog", "name": "HP", "vendor": "HP"}),
+    ];
+    for (name, vendor) in [
+        ("Apple, Inc.", "Apple"),
+        ("Apple Computer", "Apple"),
+        ("HP Inc.", "HP"),
+    ] {
+        maps.push(json!({"source": "ieee-ra", "name": name, "vendor": vendor}));
+    }
+    repo.table("vendor_map", &maps);
+
+    let recog = Upstream::new();
+    let recog_commit = recog.commit(&[
+        (SSH, SSH_XML.as_bytes()),
+        (DHCP, DHCP_XML.as_bytes()),
+        (MDNS, MDNS_XML.as_bytes()),
+        ("LICENSE", b"Copyright: 2014, Rapid7, Inc.\n"),
+        ("COPYING", b"BSD-2-Clause\n"),
+        ("README.md", b"Recog\n"),
+    ]);
+    let uap = Upstream::new();
+    let uap_commit = uap.commit(&[
+        ("regexes.yaml", REGEXES_YAML.as_bytes()),
+        ("LICENSE", b"Copyright 2009 Google Inc.\n"),
+    ]);
+    repo.fetched_source("recog", &recog_commit);
+    repo.fetched_source("uap-core", &uap_commit);
+    let cache = tempfile::tempdir().unwrap();
+    recog.seed(cache.path(), "recog");
+    uap.seed(cache.path(), "uap-core");
+    Setup {
+        repo,
+        cache,
+        recog,
+        uap,
+        recog_commit,
+        uap_commit,
+    }
+}
+
+/// Writes a list as IEEE publishes it: with addresses, CRLF line ends and
+/// rows in reverse order.
+fn download(dir: &Path, file: &str, registry: &str, rows: &[(&str, &str)]) {
+    let mut text = String::from("Registry,Assignment,Organization Name,Organization Address\r\n");
+    for (index, (prefix, name)) in rows.iter().rev().enumerate() {
+        text.push_str(&format!(
+            "{registry},{prefix},\"{name}\",\"{index} Somewhere Road, Town   US 0000{index} \"\r\n"
+        ));
+    }
+    fs::write(dir.join(file), text).unwrap();
+}
+
+/// The latest versions: the lists given, and the commits pinned now unless
+/// moved.
+fn latest(setup: &Setup, mal: &[(&str, &str)], commits: &[(&str, &str)]) -> (TempDir, Latest) {
+    let dir = tempfile::tempdir().unwrap();
+    download(dir.path(), "oui.csv", "MA-L", mal);
+    download(dir.path(), "mam.csv", "MA-M", &MAM);
+    download(dir.path(), "oui36.csv", "MA-S", &MAS);
+    let mut pinned = BTreeMap::from([
+        ("recog".to_owned(), setup.recog_commit.clone()),
+        ("uap-core".to_owned(), setup.uap_commit.clone()),
+    ]);
+    for (name, commit) in commits {
+        pinned.insert((*name).to_owned(), (*commit).to_owned());
+    }
+    let latest = Latest {
+        ieee: Some(dir.path().to_owned()),
+        date: "2026-12-25".to_owned(),
+        commits: pinned,
+    };
+    (dir, latest)
+}
+
+/// Every file under `sources/`, by path.
+fn sources(repo: &Repo) -> BTreeMap<PathBuf, Vec<u8>> {
+    fn walk(dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, files);
+            } else {
+                files.insert(path.clone(), fs::read(&path).unwrap());
+            }
+        }
+    }
+    let mut files = BTreeMap::new();
+    walk(&repo.path().join("sources"), &mut files);
+    files
+}
+
+fn run(setup: &Setup, latest: &Latest) -> anyhow::Result<Option<Updated>> {
+    update(setup.repo.path(), setup.cache.path(), latest)
+}
+
+fn description(repo: &Repo, name: &str) -> Value {
+    let path = repo.path().join(format!("sources/{name}/source.json"));
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
+#[test]
+fn order_addresses_and_date_alone_change_nothing() {
+    let setup = setup();
+    let before = sources(&setup.repo);
+    let (_dir, latest) = latest(&setup, &MAL, &[]);
+    assert!(run(&setup, &latest).unwrap().is_none());
+    assert_eq!(sources(&setup.repo), before);
+}
+
+#[test]
+fn a_new_commit_that_changes_no_file_read_changes_nothing() {
+    let setup = setup();
+    let before = sources(&setup.repo);
+    let readme = setup.recog.commit(&[("README.md", b"Recog, again\n")]);
+    let (_dir, latest) = latest(&setup, &MAL, &[("recog", &readme)]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    assert!(run(&setup, &latest).unwrap().is_none());
+    assert_eq!(sources(&setup.repo), before);
+}
+
+#[test]
+fn a_changed_file_moves_the_pin_and_is_summarized() {
+    let setup = setup();
+    let ssh = SSH_XML.replace(
+        "</fingerprints>",
+        r#"  <fingerprint pattern="^Added$">
+    <param pos="0" name="hw.vendor" value="Apple"/>
+  </fingerprint>
+</fingerprints>"#,
+    );
+    let moved = setup.recog.commit(&[(SSH, ssh.as_bytes())]);
+    let license = setup
+        .uap
+        .commit(&[("LICENSE", b"Copyright 2026 Google Inc.\n")]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    setup.uap.seed(setup.cache.path(), "uap-core");
+    let (_dir, latest) = latest(&setup, &MAL, &[("recog", &moved), ("uap-core", &license)]);
+    let updated = run(&setup, &latest).unwrap().unwrap();
+    assert_eq!(
+        updated.paths,
+        ["sources/recog/source.json", "sources/uap-core/source.json"]
+    );
+    assert_eq!(description(&setup.repo, "recog")["version"], moved.as_str());
+    assert_eq!(
+        description(&setup.repo, "uap-core")["version"],
+        license.as_str()
+    );
+    // The rest of the description stays as it was.
+    assert_eq!(description(&setup.repo, "recog")["license"], "MIT");
+    assert_eq!(
+        description(&setup.repo, "recog")["url"],
+        "https://127.0.0.1:0/recog"
+    );
+
+    let summary = &updated.summary;
+    assert!(summary.starts_with(REOPEN_NOTICE), "{summary}");
+    assert!(
+        summary.contains(&format!(
+            "| `recog` | `{}` | `{moved}` |",
+            setup.recog_commit
+        )),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("`recog`: 바뀐 파일 `xml/ssh_banners.xml`"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("`uap-core`: 라이선스 파일 `LICENSE`이 바뀌었습니다."),
+        "{summary}"
+    );
+    assert!(summary.contains("| `ssh.jsonl` | 1 | 0 | 0 |"), "{summary}");
+}
+
+#[test]
+fn a_renamed_company_is_proposed_with_the_prefix_that_lost_its_vendor() {
+    let setup = setup();
+    let mut mal = MAL.to_vec();
+    // Names that must not turn into Markdown, a mention or a link.
+    mal[0] = ("001122", "New Name ``` @someone #12");
+    mal.push(("ABCDEF", "Apple, Inc."));
+    let (_dir, latest) = latest(&setup, &mal, &[]);
+    let updated = run(&setup, &latest).unwrap().unwrap();
+    assert_eq!(
+        updated.paths,
+        [
+            "sources/ieee-ra/files/oui.csv",
+            "sources/ieee-ra/source.json"
+        ]
+    );
+    let description = description(&setup.repo, "ieee-ra");
+    assert_eq!(description["version"], "2026-12-25");
+    // The copies of the lists that did not change keep their digests, and
+    // the repository passes its checks with the new ones.
+    setup.repo.load();
+    let copy = fs::read_to_string(setup.repo.path().join("sources/ieee-ra/files/oui.csv")).unwrap();
+    assert!(copy.contains("ABCDEF,\"Apple, Inc.\"\n"), "{copy}");
+    assert!(!copy.contains("Road"), "{copy}");
+
+    let summary = &updated.summary;
+    assert!(
+        summary.contains("| `ieee-ra` | `2026-12-18` | `2026-12-25` |"),
+        "{summary}"
+    );
+    assert!(summary.contains("| `oui.jsonl` | 1 | 0 | 1 |"), "{summary}");
+    let fenced = |line: &str| {
+        let at = summary
+            .find(line)
+            .unwrap_or_else(|| panic!("{line:?} in {summary}"));
+        let before = &summary[..at];
+        // An open fence of four backticks, which the name's three cannot close.
+        before
+            .rfind("````text\n")
+            .is_some_and(|open| !before[open + 8..].contains("\n````"))
+    };
+    assert!(fenced("MA-L 001122\tApple\tNew Name ``` @someone #12"));
+    assert!(fenced(
+        "ieee-ra\tvendor_map.jsonl\tNew Name ``` @someone #12"
+    ));
+    // Nothing from the sources stands outside a code block.
+    for line in summary.lines().filter(|line| line.contains('@')) {
+        assert!(line.contains("@someone"), "{line}");
+    }
+}
+
+#[test]
+fn a_list_cut_short_or_of_another_form_fails_and_writes_nothing() {
+    let setup = setup();
+    let before = sources(&setup.repo);
+    let (_dir, short) = latest(&setup, &MAL[..1], &[]);
+    let error = run(&setup, &short).unwrap_err().to_string();
+    assert!(error.contains("looks cut short"), "{error}");
+
+    let (dir, broken) = latest(&setup, &MAL, &[]);
+    fs::write(
+        dir.path().join("mam.csv"),
+        "Registry,Assignment,Organization\r\nMA-M,70B3D51,x\r\n",
+    )
+    .unwrap();
+    let error = format!("{:#}", run(&setup, &broken).unwrap_err());
+    assert!(error.contains("the header is"), "{error}");
+
+    let (dir, missing) = latest(&setup, &MAL, &[]);
+    fs::remove_file(dir.path().join("oui36.csv")).unwrap();
+    assert!(run(&setup, &missing).is_err());
+
+    let (_dir, bad_commit) = latest(&setup, &MAL, &[("recog", "main")]);
+    assert!(run(&setup, &bad_commit).is_err());
+    let unknown = "0123456789abcdef0123456789abcdef01234567";
+    let (_dir, unknown) = latest(&setup, &MAL, &[("recog", unknown)]);
+    // The cache does not hold it, and it cannot be fetched.
+    assert!(run(&setup, &unknown).is_err());
+    assert_eq!(sources(&setup.repo), before);
+}
+
+#[test]
+fn the_build_fetches_pinned_files_into_its_cache_and_reads_them_back() {
+    let setup = setup();
+    git(setup.repo.path(), &["init", "--quiet"]);
+    git(setup.repo.path(), &["add", "."]);
+    git(
+        setup.repo.path(),
+        &["commit", "--quiet", "--message", "test"],
+    );
+    let out = tempfile::tempdir().unwrap();
+    let build = || {
+        let output = Command::new(env!("CARGO_BIN_EXE_device-catalog"))
+            .arg("--repo")
+            .arg(setup.repo.path())
+            .arg("build")
+            .arg("--out")
+            .arg(out.path())
+            .arg("--cache")
+            .arg(setup.cache.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        fs::read(out.path().join("device-catalog-00000000.0.tar.zst")).unwrap()
+    };
+    let first = build();
+    assert_eq!(first, build());
+    let pack = Pack::read(&first).unwrap();
+    for file in [
+        "oui.jsonl",
+        "dhcp_vendor_class.jsonl",
+        "mdns.jsonl",
+        "ssh.jsonl",
+        "ua_map.jsonl",
+        "products.jsonl",
+    ] {
+        assert!(!rows(&pack, file).is_empty(), "{file}");
+    }
+    let regexes: Value = serde_json::from_slice(&pack.files["ua/regexes.json"]).unwrap();
+    assert!(!regexes["os_parsers"].as_array().unwrap().is_empty());
+
+    // A pin the cache does not hold is fetched from its address, which
+    // fails here, and so does the build.
+    setup
+        .repo
+        .fetched_source("recog", "0123456789abcdef0123456789abcdef01234567");
+    let output = Command::new(env!("CARGO_BIN_EXE_device-catalog"))
+        .arg("--repo")
+        .arg(setup.repo.path())
+        .args(["build", "--out"])
+        .arg(out.path())
+        .arg("--cache")
+        .arg(setup.cache.path())
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("recog: git could not fetch"), "{stderr}");
+}
+
+#[test]
+fn the_update_command_prints_what_it_wrote() {
+    let setup = setup();
+    let mut mal = MAL.to_vec();
+    mal.push(("ABCDEF", "Apple, Inc."));
+    let (dir, latest) = latest(&setup, &mal, &[]);
+    let summary = dir.path().join("body.md");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_device-catalog"));
+    command
+        .arg("--repo")
+        .arg(setup.repo.path())
+        .arg("update")
+        .arg("--ieee")
+        .arg(dir.path())
+        .args(["--date", &latest.date])
+        .arg("--summary")
+        .arg(&summary)
+        .arg("--cache")
+        .arg(setup.cache.path());
+    for (name, commit) in &latest.commits {
+        command.args(["--commit", &format!("{name}={commit}")]);
+    }
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "sources/ieee-ra/files/oui.csv\nsources/ieee-ra/source.json\n"
+    );
+    assert!(
+        fs::read_to_string(summary)
+            .unwrap()
+            .starts_with(REOPEN_NOTICE)
+    );
+}

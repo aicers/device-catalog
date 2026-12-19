@@ -1,0 +1,294 @@
+//! The scripts of the weekly update: fetching the latest sources, and
+//! opening or updating its pull request.
+
+use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
+
+use serde_json::json;
+use tempfile::TempDir;
+
+use crate::repo::git;
+
+const SCRIPTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/scripts");
+const TITLE: &str = "chore(sources): update the pinned public sources";
+
+fn executable(path: &Path, text: &str) {
+    fs::write(path, text).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// Returns PATH with `dir` in front.
+fn path_with(dir: &Path) -> std::ffi::OsString {
+    let mut path = dir.as_os_str().to_owned();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap());
+    path
+}
+
+/// A `main` on a stand-in for GitHub, a checkout of it, and what the update
+/// job left.
+struct Propose {
+    origin: TempDir,
+    work: TempDir,
+    update: TempDir,
+    bin: TempDir,
+}
+
+const OLD: &str = "{\"version\": \"old\"}\n";
+const NEW: &str = "{\"version\": \"new\"}\n";
+
+impl Propose {
+    fn new() -> Self {
+        let origin = tempfile::tempdir().unwrap();
+        git(origin.path(), &["init", "--quiet", "--bare"]);
+        let work = tempfile::tempdir().unwrap();
+        git(work.path(), &["init", "--quiet"]);
+        fs::create_dir_all(work.path().join("sources/recog")).unwrap();
+        fs::write(work.path().join("sources/recog/source.json"), OLD).unwrap();
+        git(work.path(), &["add", "."]);
+        git(work.path(), &["commit", "--quiet", "--message", "main"]);
+        git(work.path(), &["branch", "--move", "main"]);
+        git(
+            work.path(),
+            &["remote", "add", "origin", origin.path().to_str().unwrap()],
+        );
+        git(work.path(), &["push", "--quiet", "origin", "main"]);
+
+        let update = tempfile::tempdir().unwrap();
+        fs::write(update.path().join("paths"), "sources/recog/source.json\n").unwrap();
+        fs::create_dir_all(update.path().join("files/sources/recog")).unwrap();
+        fs::write(update.path().join("files/sources/recog/source.json"), NEW).unwrap();
+        fs::write(update.path().join("body.md"), "the body\n").unwrap();
+
+        // A stand-in for `gh`: logs each call, and answers `pr list` by
+        // running its `--jq` filter over PRS.
+        let bin = tempfile::tempdir().unwrap();
+        executable(
+            &bin.path().join("gh"),
+            r#"#!/usr/bin/env bash
+printf '%s\n' "$*" >> "${LOG}"
+if [ "$1 $2" = "pr list" ]; then
+  if [ -n "${FAIL_LIST}" ]; then exit 1; fi
+  while [ $# -gt 0 ]; do
+    if [ "$1" = "--jq" ]; then jq --raw-output "$2" <<<"${PRS}"; exit; fi
+    shift
+  done
+fi
+"#,
+        );
+        Self {
+            origin,
+            work,
+            update,
+            bin,
+        }
+    }
+
+    /// Pushes a branch from `main` with one commit a person made on it.
+    fn branch_with_a_human_commit(&self, branch: &str) -> String {
+        let dir = self.work.path();
+        git(dir, &["checkout", "--quiet", "-b", branch]);
+        fs::write(dir.join("sources/recog/NOTICE"), "a person's fix\n").unwrap();
+        git(dir, &["add", "."]);
+        git(dir, &["commit", "--quiet", "--message", "Fix the notice"]);
+        git(dir, &["push", "--quiet", "origin", branch]);
+        let commit = git(dir, &["rev-parse", "HEAD"]);
+        git(dir, &["checkout", "--quiet", "main"]);
+        commit
+    }
+
+    /// Runs the script; returns whether it succeeded and the calls to `gh`.
+    fn run(&self, prs: &serde_json::Value, fail_list: bool) -> (bool, String) {
+        let log = self.bin.path().join("log");
+        let _ = fs::remove_file(&log);
+        let output = Command::new(format!("{SCRIPTS}/propose-update.sh"))
+            .arg(self.update.path())
+            .current_dir(self.work.path())
+            .env("PATH", path_with(self.bin.path()))
+            .env("LOG", &log)
+            .env("PRS", prs.to_string())
+            .env("FAIL_LIST", if fail_list { "1" } else { "" })
+            .env("GH_REPO", "owner/repo")
+            .env("NEW_BRANCH", "source-updates/42")
+            .output()
+            .unwrap();
+        let calls = fs::read_to_string(&log).unwrap_or_default();
+        if !output.status.success() {
+            eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+        }
+        (output.status.success(), calls)
+    }
+
+    fn origin_log(&self, branch: &str) -> Vec<String> {
+        git(
+            self.origin.path(),
+            &["log", "--format=%H %s", &format!("refs/heads/{branch}")],
+        )
+        .lines()
+        .map(str::to_owned)
+        .collect()
+    }
+
+    fn origin_file(&self, branch: &str) -> String {
+        git(
+            self.origin.path(),
+            &[
+                "show",
+                &format!("refs/heads/{branch}:sources/recog/source.json"),
+            ],
+        )
+    }
+
+    fn origin_branches(&self) -> String {
+        git(
+            self.origin.path(),
+            &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+        )
+    }
+}
+
+fn pr(number: u32, branch: &str, login: &str, fork: bool) -> serde_json::Value {
+    json!({"number": number, "headRefName": branch, "isCrossRepository": fork,
+        "author": {"login": login, "is_bot": login.starts_with("app/")}})
+}
+
+#[test]
+fn without_an_open_update_a_new_pull_request_is_opened() {
+    let propose = Propose::new();
+    // None of these is the update's own pull request.
+    let others = json!([
+        pr(3, "source-updates/9", "app/github-actions", true),
+        pr(4, "source-updates/8", "someone", false),
+        pr(5, "someone/issue-4", "app/github-actions", false),
+    ]);
+    let (succeeded, calls) = propose.run(&others, false);
+    assert!(succeeded, "{calls}");
+    let log = propose.origin_log("source-updates/42");
+    assert_eq!(log.len(), 2, "{log:?}");
+    assert!(log[0].ends_with(" Update the pinned public sources"));
+    assert_eq!(propose.origin_file("source-updates/42"), NEW.trim());
+    let calls: Vec<_> = calls.lines().collect();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].starts_with("pr list --repo owner/repo --state open --base main"));
+    let update = propose.update.path().display();
+    assert_eq!(
+        calls[1],
+        format!(
+            "pr create --repo owner/repo --base main --head source-updates/42 --title {TITLE} --body-file {update}/body.md"
+        )
+    );
+}
+
+#[test]
+fn an_open_update_is_updated_and_keeps_the_commits_people_added() {
+    let propose = Propose::new();
+    let human = propose.branch_with_a_human_commit("source-updates/7");
+    let open = json!([pr(7, "source-updates/7", "app/github-actions", false)]);
+    let (succeeded, calls) = propose.run(&open, false);
+    assert!(succeeded, "{calls}");
+    let log = propose.origin_log("source-updates/7");
+    assert_eq!(log.len(), 3, "{log:?}");
+    assert!(log[0].ends_with(" Update the pinned public sources"));
+    assert!(log[1].starts_with(&human), "{log:?}");
+    assert_eq!(propose.origin_file("source-updates/7"), NEW.trim());
+    assert!(!propose.origin_branches().contains("source-updates/42"));
+    let update = propose.update.path().display();
+    assert_eq!(
+        calls.lines().last().unwrap(),
+        format!("pr edit 7 --repo owner/repo --body-file {update}/body.md")
+    );
+    assert!(!calls.contains("pr create"));
+
+    // Run again with nothing new: no commit, and the body is replaced.
+    let (succeeded, calls) = propose.run(&open, false);
+    assert!(succeeded, "{calls}");
+    assert_eq!(propose.origin_log("source-updates/7"), log);
+    assert!(calls.contains("pr edit 7"));
+}
+
+#[test]
+fn a_failure_opens_and_pushes_nothing() {
+    let propose = Propose::new();
+    let (succeeded, calls) = propose.run(&json!([]), true);
+    assert!(!succeeded);
+    assert!(!calls.contains("pr create"), "{calls}");
+    assert_eq!(propose.origin_branches(), "main");
+
+    fs::write(propose.update.path().join("paths"), "build/src/main.rs\n").unwrap();
+    let (succeeded, calls) = propose.run(&json!([]), false);
+    assert!(!succeeded);
+    assert!(!calls.contains("pr create"), "{calls}");
+    assert_eq!(propose.origin_branches(), "main");
+}
+
+/// Runs the fetch script in a checkout with stand-ins for `curl` and `git`;
+/// `curl` fails when `fail` is set.
+fn fetch_latest(fail: bool) -> (bool, TempDir) {
+    let root = tempfile::tempdir().unwrap();
+    for name in ["recog", "uap-core"] {
+        let dir = root.path().join(format!("sources/{name}"));
+        fs::create_dir_all(&dir).unwrap();
+        let url = format!("https://example.com/{name}");
+        fs::write(dir.join("source.json"), json!({"url": url}).to_string()).unwrap();
+    }
+    let bin = tempfile::tempdir().unwrap();
+    executable(
+        &bin.path().join("curl"),
+        r#"#!/usr/bin/env bash
+if [ -n "${FAIL}" ]; then exit 22; fi
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--output" ]; then echo "list of ${@: -1}" > "$2"; fi
+  shift
+done
+"#,
+    );
+    executable(
+        &bin.path().join("git"),
+        r#"#!/usr/bin/env bash
+[ "$1 $2" = "ls-remote --" ] && printf '0123456789abcdef0123456789abcdef01234567\tHEAD\n'
+"#,
+    );
+    let status = Command::new(format!("{SCRIPTS}/fetch-latest.sh"))
+        .arg("out")
+        .current_dir(root.path())
+        .env("PATH", path_with(bin.path()))
+        .env("FAIL", if fail { "1" } else { "" })
+        .status()
+        .unwrap();
+    (status.success(), root)
+}
+
+#[test]
+fn the_latest_sources_are_fetched_or_the_run_fails() {
+    let (succeeded, root) = fetch_latest(false);
+    assert!(succeeded);
+    let out = root.path().join("out");
+    for file in ["oui.csv", "mam.csv", "oui36.csv"] {
+        let text = fs::read_to_string(out.join("ieee-ra").join(file)).unwrap();
+        assert!(
+            text.starts_with("list of https://standards-oui.ieee.org/"),
+            "{text}"
+        );
+    }
+    let commits = fs::read_to_string(out.join("commits")).unwrap();
+    let lines: Vec<_> = commits.lines().collect();
+    assert_eq!(lines.len(), 2);
+    assert!(lines[0].starts_with("recog=") && lines[0].len() == "recog=".len() + 40);
+    assert!(lines[1].starts_with("uap-core="));
+
+    let (succeeded, root) = fetch_latest(true);
+    assert!(!succeeded);
+    assert!(!root.path().join("out/commits").exists());
+}
+
+#[test]
+fn the_pull_request_title_passes_the_title_check() {
+    // The rule of aicers/agent-instructions `conventional-title/pattern.txt`
+    // at the release `.agent-instructions.toml` pins.
+    let pattern = regex::Regex::new(
+        r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9][a-z0-9._-]*\))?!?: [a-z](([^#]|#+[^#0-9])*(#+|[^#. \t]|#+[^#0-9. \t]))?$",
+    )
+    .unwrap();
+    assert!(pattern.is_match(TITLE));
+    let script = fs::read_to_string(format!("{SCRIPTS}/propose-update.sh")).unwrap();
+    assert!(script.contains(&format!("title='{TITLE}'")));
+}

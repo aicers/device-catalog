@@ -1,0 +1,9 @@
+IEEE Registration Authority
+https://standards-oui.ieee.org/
+
+The MAC address block registries the IEEE Registration Authority
+publishes, of which the prefixes and organization names are taken:
+
+- MA-L (24-bit prefixes): https://standards-oui.ieee.org/oui/oui.csv
+- MA-M (28-bit prefixes): https://standards-oui.ieee.org/oui28/mam.csv
+- MA-S (36-bit prefixes): https://standards-oui.ieee.org/oui36/oui36.csv

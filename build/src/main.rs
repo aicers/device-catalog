@@ -10,8 +10,10 @@ use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use device_catalog_build::{
     catalog::{Catalog, Dropped},
+    convert::{convert, fetch_inputs},
     pack::{self, Pack},
     sign::{PackKey, verify},
+    update::{Latest, parse_commits, update},
     version::{Version, previous_release, release_version},
 };
 use jiff::Timestamp;
@@ -19,6 +21,8 @@ use jiff::Timestamp;
 /// The environment variable that holds the signing key.
 const KEY_VARIABLE: &str = "DEVICE_CATALOG_SIGNING_KEY";
 const DROPPED: &str = "dropped.jsonl";
+/// Where the repositories of the fetched sources are kept by default.
+const CACHE: &str = "target/sources";
 
 #[derive(Parser)]
 #[command(name = "device-catalog", about = "Builds device-catalog packs")]
@@ -45,6 +49,30 @@ enum Action {
         /// The pack of the previous release, to compare with.
         #[arg(long)]
         previous: Option<PathBuf>,
+        /// Where to keep the repositories of the sources fetched at their
+        /// pinned commits.
+        #[arg(long, default_value = CACHE)]
+        cache: PathBuf,
+    },
+    /// Move the sources to their latest versions where that changes what
+    /// the build reads, and print the files written, one to a line.
+    Update {
+        /// The directory the IEEE lists were downloaded to.
+        #[arg(long)]
+        ieee: PathBuf,
+        /// The day the IEEE lists were downloaded, YYYY-MM-DD.
+        #[arg(long)]
+        date: String,
+        /// The latest commit of a fetched source, as name=commit.
+        #[arg(long = "commit")]
+        commits: Vec<String>,
+        /// Where to write the summary for the pull request, when anything
+        /// changed.
+        #[arg(long)]
+        summary: PathBuf,
+        /// Where to keep the repositories of the fetched sources.
+        #[arg(long, default_value = CACHE)]
+        cache: PathBuf,
     },
     /// Print the highest release, or nothing when there is none.
     PreviousRelease {
@@ -82,7 +110,27 @@ fn main() -> Result<()> {
             out,
             version,
             previous,
-        } => build(&repo, &out, version, previous.as_deref())?,
+            cache,
+        } => build(&repo, &out, &cache, version, previous.as_deref())?,
+        Action::Update {
+            ieee,
+            date,
+            commits,
+            summary,
+            cache,
+        } => {
+            let latest = Latest {
+                ieee: Some(ieee),
+                date,
+                commits: parse_commits(&commits)?,
+            };
+            if let Some(updated) = update(&repo, &cache, &latest)? {
+                write(&summary, updated.summary.as_bytes())?;
+                for path in updated.paths {
+                    println!("{path}");
+                }
+            }
+        }
         Action::PreviousRelease { releases, before } => {
             if let Some(version) = previous_release(read_text(&releases)?.lines(), before) {
                 println!("{version}");
@@ -96,16 +144,21 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn build(repo: &Path, out: &Path, version: Version, previous: Option<&Path>) -> Result<()> {
+fn build(
+    repo: &Path,
+    out: &Path,
+    cache: &Path,
+    version: Version,
+    previous: Option<&Path>,
+) -> Result<()> {
     let previous = previous
         .map(|path| Pack::read(&read(path)?).with_context(|| format!("reading {}", path.display())))
         .transpose()?;
     let catalog = Catalog::load(repo)?;
-    // No source is converted into rules yet.
-    let converted = Vec::new();
+    let conversion = convert(&catalog, &fetch_inputs(&catalog, cache)?)?;
     let built = pack::build(
         &catalog,
-        converted,
+        conversion,
         version,
         commit_time(repo)?,
         previous.as_ref(),

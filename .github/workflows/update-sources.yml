@@ -1,0 +1,112 @@
+name: Update sources
+
+# Once a week, and when run by hand, fetches the latest version of every
+# public source, and proposes the sources whose files the build reads have
+# changed as a pull request. Nothing changed, nothing is opened. A source
+# that cannot be fetched, a list that is not whole and a build that fails
+# fail the run before any pull request is opened or changed. A person
+# merges.
+#
+# Two jobs, so that only the one that opens or changes the pull request
+# may write. `update` fetches and builds with a read-only token and hands
+# over the files it wrote and the pull request body as an artifact;
+# `propose` runs nothing but `git` and `gh` on them.
+#
+# `propose` uses the default GITHUB_TOKEN, as `update-instructions.yml`
+# does; no other secret is needed or used. Events from that token start no
+# workflow runs, so the pull request arrives with no checks on it, and a
+# push the job makes to it later starts none either. Its body says to
+# close and reopen it, which runs the required checks. Nothing here starts
+# CI itself: `pr-title.yml` has no `workflow_dispatch`, and dispatching
+# `ci.yml` would need `actions: write`.
+#
+# `workflow_dispatch` also recovers a schedule GitHub disabled after 60
+# days without repository activity.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: update-sources
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  update:
+    name: Fetch and compare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      - name: Build the build tool
+        run: cargo build --release --locked
+      - name: Fetch the latest sources
+        run: build/scripts/fetch-latest.sh dist/latest
+
+      # Builds a pack from the sources of `main` and one from the latest
+      # sources, and writes the sources that changed. Fails on a list that
+      # is not whole and on a failed build.
+      - name: Update the sources
+        id: update
+        run: |
+          set -euo pipefail
+          mkdir -p dist/update/files
+          commits=()
+          while IFS= read -r commit; do
+            commits+=(--commit "${commit}")
+          done < dist/latest/commits
+          target/release/device-catalog update \
+            --ieee dist/latest/ieee-ra --date "$(date -u +%F)" \
+            "${commits[@]}" --summary dist/update/body.md \
+            > dist/update/paths
+          while IFS= read -r path; do
+            mkdir -p "dist/update/files/$(dirname "${path}")"
+            cp "${path}" "dist/update/files/${path}"
+          done < dist/update/paths
+          if [ -s dist/update/paths ]; then
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "No source changed what the build reads."
+          fi
+      - name: Keep the update
+        if: ${{ steps.update.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-update
+          path: dist/update
+
+  propose:
+    name: Open or update the pull request
+    needs: update
+    if: ${{ needs.update.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the branch of the pull request.
+      contents: write
+      # Opens the pull request, or replaces its body.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          name: source-update
+          path: dist/update
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW_BRANCH: source-updates/${{ github.run_id }}
+        run: build/scripts/propose-update.sh dist/update

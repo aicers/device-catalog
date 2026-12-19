@@ -12,7 +12,8 @@ use serde_json::Value;
 use tar::{EntryType, Header};
 
 use crate::{
-    catalog::{Catalog, Converted, Dropped, lines},
+    catalog::{Catalog, Dropped, lines},
+    convert::Conversion,
     rows::RuleFile,
     sources::{Source, SourceFile, sha256_hex},
     version::Version,
@@ -120,7 +121,7 @@ pub struct Built {
 /// release older than `version`, or if the pack is over the size limit.
 pub fn build(
     catalog: &Catalog,
-    converted: Vec<Converted>,
+    conversion: Conversion,
     version: Version,
     built_at: Timestamp,
     previous: Option<&Pack>,
@@ -137,22 +138,28 @@ pub fn build(
         );
     }
 
-    let (rules, dropped) = catalog.merge(converted)?;
+    let Conversion {
+        converted,
+        ua_regexes,
+    } = conversion;
+    let merged = catalog.merge(converted)?;
     let mut files = BTreeMap::new();
     for file in RuleFile::ALL {
-        let rows = rules.iter().filter(|rule| rule.file() == file);
+        let rows = merged.rules.iter().filter(|rule| rule.file() == file);
         files.insert(file.name().to_owned(), to_jsonl(rows)?);
     }
-    let normalize = catalog.normalize.iter().map(|row| &row.value);
-    files.insert(NORMALIZE.to_owned(), to_jsonl(normalize)?);
+    files.insert(NORMALIZE.to_owned(), to_jsonl(merged.normalize.iter())?);
     let products = catalog.products.iter().map(|row| &row.value);
     files.insert(PRODUCTS.to_owned(), to_jsonl(products)?);
     files.insert(EOL.to_owned(), Vec::new());
-    // The structure of uap-core's regexes.yaml, with no expressions yet.
-    let regexes = serde_json::json!({
-        "user_agent_parsers": [],
-        "os_parsers": [],
-        "device_parsers": [],
+    // Without uap-core, the structure of its regexes.yaml with no
+    // expressions.
+    let regexes = ua_regexes.unwrap_or_else(|| {
+        serde_json::json!({
+            "user_agent_parsers": [],
+            "os_parsers": [],
+            "device_parsers": [],
+        })
     });
     files.insert(UA_REGEXES.to_owned(), to_json(&regexes)?);
     files.insert(NOTICE.to_owned(), notice(&catalog.sources).into_bytes());
@@ -178,7 +185,10 @@ pub fn build(
     let pack = zstd::bulk::compress(&to_tar(&files, mtime)?, ZSTD_LEVEL)
         .context("compressing the pack")?;
     check_size("the pack file", pack.len())?;
-    Ok(Built { pack, dropped })
+    Ok(Built {
+        pack,
+        dropped: merged.dropped,
+    })
 }
 
 fn check_size(what: &str, bytes: usize) -> Result<()> {
@@ -245,7 +255,7 @@ fn to_tar(files: &BTreeMap<String, Vec<u8>>, mtime: u64) -> Result<Vec<u8>> {
 }
 
 /// The rules of a pack by `id`, each with its file and its cells.
-fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, (RuleFile, Value)>> {
+pub(crate) fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, PackRule>> {
     let mut rules = BTreeMap::new();
     for file in RuleFile::ALL {
         let name = file.name();
@@ -266,6 +276,31 @@ fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, (Ru
     Ok(rules)
 }
 
+/// A rule of a pack: its file and its cells.
+pub(crate) type PackRule = (RuleFile, Value);
+
+/// Returns the `id`s of the rules added, changed and removed between two
+/// packs.
+pub(crate) fn rule_changes(
+    old: &BTreeMap<String, PackRule>,
+    new: &BTreeMap<String, PackRule>,
+) -> RuleChanges {
+    let mut rules = RuleChanges::default();
+    for (id, rule) in new {
+        match old.get(id) {
+            None => rules.added.push(id.clone()),
+            Some(before) if before != rule => rules.changed.push(id.clone()),
+            Some(_) => {}
+        }
+    }
+    rules.removed = old
+        .keys()
+        .filter(|id| !new.contains_key(*id))
+        .cloned()
+        .collect();
+    rules
+}
+
 fn changes(
     files: &BTreeMap<String, Vec<u8>>,
     sources: &[ManifestSource],
@@ -280,18 +315,7 @@ fn changes(
         None => (BTreeMap::new(), [].as_slice()),
     };
 
-    let mut rules = RuleChanges::default();
-    for (id, rule) in &new_rules {
-        match old_rules.get(id) {
-            None => rules.added.push(id.clone()),
-            Some(old) if old != rule => rules.changed.push(id.clone()),
-            Some(_) => {}
-        }
-    }
-    rules.removed = old_rules
-        .into_keys()
-        .filter(|id| !new_rules.contains_key(id))
-        .collect();
+    let rules = rule_changes(&old_rules, &new_rules);
 
     let versions = |sources: &[ManifestSource]| -> BTreeMap<String, String> {
         sources
