@@ -52,6 +52,7 @@
 {"source":"ieee-ra","name":"Alcatel-Lucent Enterprise","vendor":"Alcatel-Lucent Enterprise"}
 {"source":"ieee-ra","name":"Alcatel-Lucent IPD","vendor":"Alcatel-Lucent"}
 {"source":"ieee-ra","name":"Alcatel-Lucent Shanghai Bell Co., Ltd","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"Alps Alpine","vendor":"Alps Alpine"}
 {"source":"ieee-ra","name":"AltoBeam Inc.","vendor":"AltoBeam"}
 {"source":"ieee-ra","name":"AltoBeam(Xiamen)Technology Co., Ltd.","vendor":"AltoBeam"}
 {"source":"ieee-ra","name":"Amazon Technologies Inc.","vendor":"Amazon"}
@@ -391,6 +392,7 @@
 {"source":"ieee-ra","name":"NEC Magnus Communications,Ltd.","vendor":"NEC"}
 {"source":"ieee-ra","name":"NEC Platforms, Ltd","vendor":"NEC"}
 {"source":"ieee-ra","name":"NEC Platforms, Ltd.","vendor":"NEC"}
+{"source":"ieee-ra","name":"NECMagnusCommunications","vendor":"NEC"}
 {"source":"ieee-ra","name":"NETGEAR","vendor":"NETGEAR"}
 {"source":"ieee-ra","name":"NXP France Semiconductors France","vendor":"NXP"}
 {"source":"ieee-ra","name":"NXP Semiconductor (Tianjin) LTD.","vendor":"NXP"}
@@ -472,6 +474,7 @@
 {"source":"ieee-ra","name":"ProCurve Networking by HP","vendor":"HP"}
 {"source":"ieee-ra","name":"Qingdao Haier Technology Co.,Ltd","vendor":"Haier"}
 {"source":"ieee-ra","name":"Qingdao Haier Technology Co.Ltd","vendor":"Haier"}
+{"source":"ieee-ra","name":"Qingdao HaierTechnology Co.,Ltd","vendor":"Haier"}
 {"source":"ieee-ra","name":"Qingdao Hisense Communications Co.,Ltd.","vendor":"Hisense"}
 {"source":"ieee-ra","name":"Qingdao Intelligent&Precise Electronics Co.,Ltd.","vendor":"Qingdao Intelligent&Precise Electronics"}
 {"source":"ieee-ra","name":"Quanta Computer Inc.","vendor":"Quanta"}

@@ -411,6 +411,10 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         ("FLEXTRONICS TECHNOLOGIES MEXICO", "Flex"),
         // "Nokia Shanghai Bell Co., Ltd." with the place left out.
         ("Nokia Bell N.V.", "Nokia"),
+        // Whitespace inside the name set aside.
+        ("Alps Alpine", "Alps Alpine"),
+        ("Qingdao HaierTechnology Co.,Ltd", "Haier"),
+        ("NECMagnusCommunications", "NEC"),
     ] {
         assert_eq!(vendor_of(name).as_deref(), Some(vendor), "{name}");
     }
@@ -437,6 +441,9 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         ("MA-L 0CCDB4", "0ccdb4", 24, "AI-Link"),
         ("MA-L C83A35", "c83a35", 24, "Tenda"),
         ("MA-L 00198F", "00198f", 24, "Nokia"),
+        ("MA-L 000A08", "000a08", 24, "Alps Alpine"),
+        ("MA-L 0439CB", "0439cb", 24, "Haier"),
+        ("MA-L CCB691", "ccb691", 24, "NEC"),
     ] {
         let found = converted
             .rules
