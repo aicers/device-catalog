@@ -106,6 +106,24 @@ impl Fingerprint {
         (param.pos == 0 && !value.is_empty() && !interpolated).then_some(value)
     }
 
+    /// Returns how a param's value is made, when the fingerprint does not
+    /// fix it: taken from a capture group, or filled in from other params.
+    fn dynamic(&self, name: &str) -> Option<String> {
+        let param = self.params.iter().find(|param| param.name == name)?;
+        if param.pos > 0 {
+            return Some(format!(
+                "{name} is taken from capture group {}, and only fixed values are taken",
+                param.pos
+            ));
+        }
+        let value = param.value.as_deref()?.trim();
+        (!value.is_empty() && self.fixed(name).is_none()).then(|| {
+            format!(
+                "{name} {value:?} is filled in from other params, and only fixed values are taken"
+            )
+        })
+    }
+
     /// Returns the capture group a param is taken from.
     fn group(&self, name: &str) -> Option<usize> {
         self.params
@@ -250,6 +268,8 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
                 vec![unmapped(VENDOR_MAP, name)],
             ),
         }
+    } else if let Some(reason) = fingerprint.dynamic("hw.vendor") {
+        empty("vendor", reason, Vec::new());
     }
     let device = fingerprint
         .fixed("hw.device")
@@ -268,6 +288,8 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
                 vec![unmapped(DEVICE_TYPE_MAP, name)],
             ),
         }
+    } else if let Some(reason) = dynamic_of(fingerprint, &["hw.device", "os.device"]) {
+        empty("device_type", reason, Vec::new());
     }
     let os = OsKey {
         vendor: fingerprint.fixed("os.vendor").map(str::to_owned),
@@ -287,6 +309,8 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
                 vec![unmapped(OS_MAP, &os.describe())],
             ),
         }
+    } else if let Some(reason) = dynamic_of(fingerprint, &["os.family", "os.product"]) {
+        empty("os_family", reason, Vec::new());
     }
     if let Some(version) = fingerprint.fixed("os.version") {
         if result.os_name.is_none() {
@@ -298,6 +322,8 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
         } else {
             result.os_version = Some(version.to_owned());
         }
+    } else if let Some(reason) = fingerprint.dynamic("os.version") {
+        empty("os_version", reason, Vec::new());
     }
 
     let mut product = None;
@@ -316,6 +342,8 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
                     vec![unmapped("products.jsonl", &name)],
                 ),
             }
+        } else if let Some(reason) = fingerprint.dynamic("service.product") {
+            empty("product", reason, Vec::new());
         }
         if let Some(group) = fingerprint.group("service.version") {
             if product.is_some() {
@@ -396,6 +424,12 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
         rule: Some(rule),
         dropped,
     }
+}
+
+/// Returns why the first of `params` that the fingerprint does not fix
+/// gives nothing, when one of them is made rather than fixed.
+fn dynamic_of(fingerprint: &Fingerprint, params: &[&str]) -> Option<String> {
+    params.iter().find_map(|param| fingerprint.dynamic(param))
 }
 
 fn unmapped(table: &'static str, name: &str) -> Unmapped {

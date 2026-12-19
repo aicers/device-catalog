@@ -97,7 +97,9 @@ fi
     }
 
     /// Runs the script; returns whether it succeeded and the calls to `gh`.
-    fn run(&self, prs: &serde_json::Value, fail_list: bool) -> (bool, String) {
+    /// The update was built on `built_on`, as `find-update-pr.sh` printed
+    /// it then.
+    fn run(&self, prs: &serde_json::Value, fail_list: bool, built_on: &str) -> (bool, String) {
         let log = self.bin.path().join("log");
         let _ = fs::remove_file(&log);
         let output = Command::new(format!("{SCRIPTS}/propose-update.sh"))
@@ -109,6 +111,7 @@ fi
             .env("FAIL_LIST", if fail_list { "1" } else { "" })
             .env("GH_REPO", "owner/repo")
             .env("NEW_BRANCH", "source-updates/42")
+            .env("BUILT_ON", built_on)
             .output()
             .unwrap();
         let calls = fs::read_to_string(&log).unwrap_or_default();
@@ -146,8 +149,11 @@ fi
     }
 }
 
-fn pr(number: u32, branch: &str, login: &str, fork: bool) -> serde_json::Value {
-    json!({"number": number, "headRefName": branch, "isCrossRepository": fork,
+const SOME_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
+
+fn pr(number: u32, branch: &str, commit: &str, login: &str, fork: bool) -> serde_json::Value {
+    json!({"number": number, "headRefName": branch, "headRefOid": commit,
+        "isCrossRepository": fork,
         "author": {"login": login, "is_bot": login.starts_with("app/")}})
 }
 
@@ -156,11 +162,23 @@ fn without_an_open_update_a_new_pull_request_is_opened() {
     let propose = Propose::new();
     // None of these is the update's own pull request.
     let others = json!([
-        pr(3, "source-updates/9", "app/github-actions", true),
-        pr(4, "source-updates/8", "someone", false),
-        pr(5, "someone/issue-4", "app/github-actions", false),
+        pr(
+            3,
+            "source-updates/9",
+            SOME_COMMIT,
+            "app/github-actions",
+            true
+        ),
+        pr(4, "source-updates/8", SOME_COMMIT, "someone", false),
+        pr(
+            5,
+            "someone/issue-4",
+            SOME_COMMIT,
+            "app/github-actions",
+            false
+        ),
     ]);
-    let (succeeded, calls) = propose.run(&others, false);
+    let (succeeded, calls) = propose.run(&others, false, "");
     assert!(succeeded, "{calls}");
     let log = propose.origin_log("source-updates/42");
     assert_eq!(log.len(), 2, "{log:?}");
@@ -182,8 +200,15 @@ fn without_an_open_update_a_new_pull_request_is_opened() {
 fn an_open_update_is_updated_and_keeps_the_commits_people_added() {
     let propose = Propose::new();
     let human = propose.branch_with_a_human_commit("source-updates/7");
-    let open = json!([pr(7, "source-updates/7", "app/github-actions", false)]);
-    let (succeeded, calls) = propose.run(&open, false);
+    let open = json!([pr(
+        7,
+        "source-updates/7",
+        &human,
+        "app/github-actions",
+        false
+    )]);
+    let built_on = format!("7 source-updates/7 {human}");
+    let (succeeded, calls) = propose.run(&open, false, &built_on);
     assert!(succeeded, "{calls}");
     let log = propose.origin_log("source-updates/7");
     assert_eq!(log.len(), 3, "{log:?}");
@@ -198,23 +223,116 @@ fn an_open_update_is_updated_and_keeps_the_commits_people_added() {
     );
     assert!(!calls.contains("pr create"));
 
-    // Run again with nothing new: no commit, and the body is replaced.
-    let (succeeded, calls) = propose.run(&open, false);
+    // Run again with nothing new, built on the new head: no commit, and the
+    // body is replaced.
+    let head = log[0].split(' ').next().unwrap();
+    let open = json!([pr(7, "source-updates/7", head, "app/github-actions", false)]);
+    let (succeeded, calls) = propose.run(&open, false, &format!("7 source-updates/7 {head}"));
     assert!(succeeded, "{calls}");
     assert_eq!(propose.origin_log("source-updates/7"), log);
     assert!(calls.contains("pr edit 7"));
 }
 
 #[test]
+fn an_update_built_on_another_head_changes_nothing() {
+    let propose = Propose::new();
+    let human = propose.branch_with_a_human_commit("source-updates/7");
+    let open = json!([pr(
+        7,
+        "source-updates/7",
+        &human,
+        "app/github-actions",
+        false
+    )]);
+    let before = propose.origin_log("source-updates/7");
+    // Built on `main`, before the pull request was opened; built on an
+    // older head of its branch; built on a pull request since closed.
+    for (prs, built_on) in [
+        (&open, String::new()),
+        (&open, format!("7 source-updates/7 {SOME_COMMIT}")),
+        (&json!([]), format!("7 source-updates/7 {human}")),
+    ] {
+        let (succeeded, calls) = propose.run(prs, false, &built_on);
+        assert!(!succeeded, "{built_on}");
+        assert!(!calls.contains("pr edit"), "{calls}");
+        assert!(!calls.contains("pr create"), "{calls}");
+        assert_eq!(propose.origin_log("source-updates/7"), before);
+        assert_eq!(
+            propose.origin_branches(),
+            "main\nsource-updates/7",
+            "{built_on}"
+        );
+    }
+
+    // `gh` reports a head the branch is not at.
+    let stale = json!([pr(
+        7,
+        "source-updates/7",
+        SOME_COMMIT,
+        "app/github-actions",
+        false
+    )]);
+    let built_on = format!("7 source-updates/7 {SOME_COMMIT}");
+    let (succeeded, calls) = propose.run(&stale, false, &built_on);
+    assert!(!succeeded);
+    assert!(!calls.contains("pr edit"), "{calls}");
+    assert_eq!(propose.origin_log("source-updates/7"), before);
+}
+
+#[test]
+fn the_open_update_is_found_with_its_head() {
+    let propose = Propose::new();
+    let open = json!([
+        pr(4, "source-updates/8", SOME_COMMIT, "someone", false),
+        pr(
+            7,
+            "source-updates/7",
+            SOME_COMMIT,
+            "app/github-actions",
+            false
+        ),
+    ]);
+    let find = |prs: &serde_json::Value| {
+        let log = propose.bin.path().join("log");
+        Command::new(format!("{SCRIPTS}/find-update-pr.sh"))
+            .env("PATH", path_with(propose.bin.path()))
+            .env("LOG", &log)
+            .env("PRS", prs.to_string())
+            .env("FAIL_LIST", "")
+            .env("GH_REPO", "owner/repo")
+            .output()
+            .unwrap()
+    };
+    let output = find(&open);
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!("7 source-updates/7 {SOME_COMMIT}\n")
+    );
+    let output = find(&json!([]));
+    assert!(output.status.success());
+    assert!(output.stdout.is_empty());
+    // A head that is not a commit hash is not taken.
+    let odd = json!([pr(
+        7,
+        "source-updates/7",
+        "main",
+        "app/github-actions",
+        false
+    )]);
+    assert!(!find(&odd).status.success());
+}
+
+#[test]
 fn a_failure_opens_and_pushes_nothing() {
     let propose = Propose::new();
-    let (succeeded, calls) = propose.run(&json!([]), true);
+    let (succeeded, calls) = propose.run(&json!([]), true, "");
     assert!(!succeeded);
     assert!(!calls.contains("pr create"), "{calls}");
     assert_eq!(propose.origin_branches(), "main");
 
     fs::write(propose.update.path().join("paths"), "build/src/main.rs\n").unwrap();
-    let (succeeded, calls) = propose.run(&json!([]), false);
+    let (succeeded, calls) = propose.run(&json!([]), false, "");
     assert!(!succeeded);
     assert!(!calls.contains("pr create"), "{calls}");
     assert_eq!(propose.origin_branches(), "main");

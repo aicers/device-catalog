@@ -7,10 +7,15 @@ name: Update sources
 # fail the run before any pull request is opened or changed. A person
 # merges.
 #
-# Two jobs, so that only the one that opens or changes the pull request
-# may write. `update` fetches and builds with a read-only token and hands
-# over the files it wrote and the pull request body as an artifact;
-# `propose` runs nothing but `git` and `gh` on them.
+# Three jobs, so that only the one that opens or changes the pull request
+# may write. `find` looks for an open update pull request. `update`
+# fetches and builds with a read-only token, on the head of that pull
+# request's branch when there is one, so that what it builds and
+# summarizes is what the pull request will hold, commits people added to
+# it included, and hands over the files it wrote and the pull request body
+# as an artifact. `propose` runs nothing but `git` and `gh` on them, and
+# changes nothing when the open pull request is no longer the one `find`
+# saw.
 #
 # `propose` uses the default GITHUB_TOKEN, as `update-instructions.yml`
 # does; no other secret is needed or used. Events from that token start no
@@ -35,8 +40,39 @@ concurrency:
 permissions: {}
 
 jobs:
+  find:
+    name: Find the open update pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lists the open pull requests.
+      pull-requests: read
+    outputs:
+      open: ${{ steps.find.outputs.open }}
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Find the open update pull request
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          open="$(build/scripts/find-update-pr.sh)"
+          echo "open=${open}" >> "${GITHUB_OUTPUT}"
+          if [ -n "${open}" ]; then
+            read -r _ _ commit <<<"${open}"
+            echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+            echo "The open update pull request: ${open}"
+          fi
+
   update:
     name: Fetch and compare
+    needs: find
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,6 +83,15 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      # The candidate: the head of the open update pull request's branch,
+      # or `main` itself when none is open.
+      - name: Check out the open update pull request
+        if: ${{ needs.find.outputs.commit != '' }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.find.outputs.commit }}
+          path: dist/candidate
+          persist-credentials: false
       - name: Install the pinned toolchain
         run: rustup toolchain install --no-self-update
       - name: Build the build tool
@@ -54,13 +99,20 @@ jobs:
       - name: Fetch the latest sources
         run: build/scripts/fetch-latest.sh dist/latest
 
-      # Builds a pack from the sources of `main` and one from the latest
-      # sources, and writes the sources that changed. Fails on a list that
-      # is not whole and on a failed build.
+      # Builds a pack from the sources of `main` and one from the
+      # candidate with the latest sources, and writes the sources that
+      # changed into the candidate. Fails on a list that is not whole and
+      # on a failed build.
       - name: Update the sources
         id: update
+        env:
+          OPEN: ${{ needs.find.outputs.open }}
         run: |
           set -euo pipefail
+          into=.
+          if [ -n "${OPEN}" ]; then
+            into=dist/candidate
+          fi
           mkdir -p dist/update/files
           commits=()
           while IFS= read -r commit; do
@@ -68,11 +120,11 @@ jobs:
           done < dist/latest/commits
           target/release/device-catalog update \
             --ieee dist/latest/ieee-ra --date "$(date -u +%F)" \
-            "${commits[@]}" --summary dist/update/body.md \
+            "${commits[@]}" --summary dist/update/body.md --into "${into}" \
             > dist/update/paths
           while IFS= read -r path; do
             mkdir -p "dist/update/files/$(dirname "${path}")"
-            cp "${path}" "dist/update/files/${path}"
+            cp "${into}/${path}" "dist/update/files/${path}"
           done < dist/update/paths
           if [ -s dist/update/paths ]; then
             echo "changed=true" >> "${GITHUB_OUTPUT}"
@@ -88,7 +140,7 @@ jobs:
 
   propose:
     name: Open or update the pull request
-    needs: update
+    needs: [find, update]
     if: ${{ needs.update.outputs.changed == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -109,4 +161,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NEW_BRANCH: source-updates/${{ github.run_id }}
+          BUILT_ON: ${{ needs.find.outputs.open }}
         run: build/scripts/propose-update.sh dist/update

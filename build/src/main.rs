@@ -73,6 +73,11 @@ enum Action {
         /// Where to keep the repositories of the fetched sources.
         #[arg(long, default_value = CACHE)]
         cache: PathBuf,
+        /// The checkout to write the updated sources into and build the
+        /// updated pack from: the branch of the open update pull request.
+        /// The files printed are relative to it. Without it, --repo.
+        #[arg(long)]
+        into: Option<PathBuf>,
     },
     /// Print the highest release, or nothing when there is none.
     PreviousRelease {
@@ -118,13 +123,15 @@ fn main() -> Result<()> {
             commits,
             summary,
             cache,
+            into,
         } => {
             let latest = Latest {
                 ieee: Some(ieee),
                 date,
                 commits: parse_commits(&commits)?,
             };
-            if let Some(updated) = update(&repo, &cache, &latest)? {
+            let into = into.as_deref().unwrap_or(&repo);
+            if let Some(updated) = update(&repo, into, &cache, &latest)? {
                 write(&summary, updated.summary.as_bytes())?;
                 for path in updated.paths {
                     println!("{path}");

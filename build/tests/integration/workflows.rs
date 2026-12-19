@@ -103,20 +103,40 @@ fn the_source_update_writes_only_to_propose_and_needs_no_secret() {
     );
     assert_eq!(update["permissions"], json!({}));
     let jobs = update["jobs"].as_object().unwrap();
-    assert_eq!(jobs.len(), 2);
+    assert_eq!(jobs.len(), 3);
+    assert_eq!(
+        jobs["find"]["permissions"],
+        json!({"contents": "read", "pull-requests": "read"})
+    );
     assert_eq!(jobs["update"]["permissions"], json!({"contents": "read"}));
     assert_eq!(
         jobs["propose"]["permissions"],
         json!({"contents": "write", "pull-requests": "write"})
     );
-    assert_eq!(jobs["propose"]["needs"], "update");
+    assert_eq!(jobs["update"]["needs"], "find");
+    assert_eq!(jobs["propose"]["needs"], json!(["find", "update"]));
+    // The update is built on the head of the open update pull request, and
+    // proposed only while that is still the head.
+    let steps = jobs["update"]["steps"].as_array().unwrap();
+    assert!(steps.iter().any(|step| {
+        step["with"]["ref"] == "${{ needs.find.outputs.commit }}"
+            && step["with"]["persist-credentials"] == false
+    }));
+    let propose = jobs["propose"]["steps"].as_array().unwrap();
+    assert!(
+        propose
+            .iter()
+            .any(|step| step["env"]["BUILT_ON"] == "${{ needs.find.outputs.open }}")
+    );
     // The default token is the only credential, and nothing starts CI.
     assert!(!text.contains("secrets"));
     assert!(!text.to_lowercase().contains("gh workflow"));
     for job in jobs.values() {
         assert!(job["permissions"].get("actions").is_none());
     }
-    // The job that fetches and builds keeps no credential in its checkout.
-    let checkout = &jobs["update"]["steps"][0];
-    assert_eq!(checkout["with"]["persist-credentials"], false);
+    // The jobs that only read keep no credential in their checkouts.
+    for job in ["find", "update"] {
+        let checkout = &jobs[job]["steps"][0];
+        assert_eq!(checkout["with"]["persist-credentials"], false, "{job}");
+    }
 }

@@ -8,6 +8,12 @@
 //!   leave the copies, their digests and the date as they are.
 //! - `recog` and `uap-core`: a file the converter reads, or a file with the
 //!   source's license. A new commit that changes neither is not taken.
+//!
+//! Both are judged against the sources of `main`. What is built and
+//! written is the candidate: the branch of the open update pull request,
+//! with every commit people added to it, or `main` when none is open. The
+//! summary compares the pack of `main` with the pack of the candidate as
+//! the pull request will hold it.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -63,9 +69,6 @@ pub struct Updated {
 /// How one source moves.
 #[derive(Debug)]
 struct SourceUpdate {
-    name: String,
-    from: String,
-    to: String,
     /// What changed in it, one line each, in Markdown.
     notes: Vec<String>,
     /// The files to write, relative to the repository.
@@ -75,32 +78,57 @@ struct SourceUpdate {
 /// A pack built in memory, read back.
 struct Built {
     rules: BTreeMap<String, PackRule>,
+    /// The parsers of `ua/regexes.json`, by list and then by `regex`.
+    ua_parsers: BTreeMap<String, BTreeMap<String, Vec<Value>>>,
     dropped: Vec<Dropped>,
 }
 
-/// Moves the sources of the repository at `root` to `latest` where that
-/// changes what the build reads, and returns what changed. Returns `None`,
-/// having written nothing, when nothing did.
+/// The lists of `ua/regexes.json`.
+const UA_LISTS: [&str; 3] = ["user_agent_parsers", "os_parsers", "device_parsers"];
+const UA_REGEXES: &str = "ua/regexes.json";
+
+/// Moves the sources to `latest` where that changes what the build reads,
+/// and returns what changed. Returns `None`, having written nothing, when
+/// nothing did.
 ///
-/// A pack is built from the sources as they are and from the sources as
-/// they become, and the summary compares the two.
+/// `base` is a checkout of `main`, against whose sources a change is
+/// judged. `candidate` is the checkout the updated sources are written
+/// into and built from: the branch of the open update pull request, or
+/// `base` itself when none is open. A source file is written from the
+/// candidate's description of the source, so what people changed in it on
+/// that branch, other than the version and the digests, stays.
+///
+/// A pack is built from the sources of `base` and from the candidate as it
+/// becomes, and the summary compares the two.
 ///
 /// # Errors
 ///
 /// Returns an error if a list or commit of `latest` is missing or not of
 /// its form, if a list has shrunk below [`MIN_KEPT_PERCENT`] of its copy,
-/// if a source cannot be fetched, or if either build fails. Nothing is
+/// if a source cannot be fetched, if the candidate does not pass its checks
+/// or lacks a source of `base`, or if either build fails. Nothing is
 /// written unless every check before the second build passed.
-pub fn update(root: &Path, cache: &Path, latest: &Latest) -> Result<Option<Updated>> {
-    let before = Catalog::load(root)?;
+pub fn update(
+    base: &Path,
+    candidate: &Path,
+    cache: &Path,
+    latest: &Latest,
+) -> Result<Option<Updated>> {
+    let before = Catalog::load(base)?;
     let old = build(&before, cache).context("building the pack of the current sources")?;
+    let target = Catalog::load(candidate).context("reading the candidate")?;
 
     let mut updates = Vec::new();
     for source in &before.sources {
+        let into = target
+            .sources
+            .iter()
+            .find(|candidate| candidate.name == source.name)
+            .with_context(|| format!("the candidate has no source {}", source.name))?;
         let update = if source.name == ieee::SOURCE {
-            update_ieee(source, latest)?
+            update_ieee(source, into, latest)?
         } else if !fetched_files(&source.name).is_empty() {
-            update_fetched(source, cache, latest)?
+            update_fetched(source, into, cache, latest)?
         } else {
             None
         };
@@ -113,15 +141,15 @@ pub fn update(root: &Path, cache: &Path, latest: &Latest) -> Result<Option<Updat
     let mut paths = Vec::new();
     for update in &updates {
         for (path, bytes) in &update.writes {
-            write(&root.join(path), bytes)?;
+            write(&candidate.join(path), bytes)?;
             paths.push(path.clone());
         }
     }
-    let after = Catalog::load(root)?;
+    let after = Catalog::load(candidate)?;
     let new = build(&after, cache).context("building the pack of the updated sources")?;
     Ok(Some(Updated {
         paths,
-        summary: summary(&updates, &old, &new, &after),
+        summary: summary(&updates, &before, &old, &new, &after),
     }))
 }
 
@@ -135,13 +163,49 @@ fn build(catalog: &Catalog, cache: &Path) -> Result<Built> {
         None,
     )?;
     let pack = Pack::read(&built.pack)?;
+    let regexes = pack
+        .files
+        .get(UA_REGEXES)
+        .with_context(|| format!("the pack has no {UA_REGEXES}"))?;
     Ok(Built {
         rules: rules_by_id(&pack.files)?,
+        ua_parsers: ua_parsers(regexes).with_context(|| format!("reading {UA_REGEXES}"))?,
         dropped: built.dropped,
     })
 }
 
-fn update_ieee(source: &Source, latest: &Latest) -> Result<Option<SourceUpdate>> {
+/// Reads the parsers of `ua/regexes.json` by list and `regex`, the name a
+/// parser has in the dropped list. Parsers that share a `regex` in one list
+/// are kept together, in their order.
+fn ua_parsers(bytes: &[u8]) -> Result<BTreeMap<String, BTreeMap<String, Vec<Value>>>> {
+    let regexes: Value = serde_json::from_slice(bytes)?;
+    let mut lists = BTreeMap::new();
+    for list in UA_LISTS {
+        let mut parsers: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+        let entries = regexes
+            .get(list)
+            .and_then(Value::as_array)
+            .with_context(|| format!("it has no list {list}"))?;
+        for entry in entries {
+            let regex = entry
+                .get("regex")
+                .and_then(Value::as_str)
+                .with_context(|| format!("a parser of {list} has no `regex`"))?;
+            parsers
+                .entry(regex.to_owned())
+                .or_default()
+                .push(entry.clone());
+        }
+        lists.insert(list.to_owned(), parsers);
+    }
+    Ok(lists)
+}
+
+/// Moves the IEEE copies to the lists of `latest` when one of them differs
+/// from `source`'s, the copy of `main`. Every copy that differs from
+/// `into`'s, the candidate's, is written, so that the candidate's copies
+/// and their digests agree.
+fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Option<SourceUpdate>> {
     let dir = latest
         .ieee
         .as_deref()
@@ -182,24 +246,20 @@ fn update_ieee(source: &Source, latest: &Latest) -> Result<Option<SourceUpdate>>
         });
         if copy != *current {
             notes.push(ieee_note(registry, &old, &kept));
+        }
+        if into.copies.get(file) != Some(&copy) {
             writes.push((format!("{base}/{COPIES_DIR}/{file}"), copy));
         }
     }
-    if writes.is_empty() {
+    if notes.is_empty() {
         return Ok(None);
     }
     files.sort_unstable_by(|a, b| a.name.cmp(&b.name));
-    let description = source
+    let description = into
         .description(&latest.date, files)
         .context("writing source.json")?;
     writes.push((format!("{base}/{DESCRIPTION}"), description));
-    Ok(Some(SourceUpdate {
-        name: source.name.clone(),
-        from: source.version.clone(),
-        to: latest.date.clone(),
-        notes,
-        writes,
-    }))
+    Ok(Some(SourceUpdate { notes, writes }))
 }
 
 /// Says how a list changed: its rows, and its prefixes added, removed and
@@ -237,7 +297,12 @@ fn ieee_note(registry: Registry, old: &[ieee::Assignment], new: &[ieee::Assignme
     )
 }
 
-fn update_fetched(source: &Source, cache: &Path, latest: &Latest) -> Result<Option<SourceUpdate>> {
+fn update_fetched(
+    source: &Source,
+    into: &Source,
+    cache: &Path,
+    latest: &Latest,
+) -> Result<Option<SourceUpdate>> {
     let commit = latest
         .commits
         .get(&source.name)
@@ -285,13 +350,10 @@ fn update_fetched(source: &Source, cache: &Path, latest: &Latest) -> Result<Opti
             source.name
         ));
     }
-    let description = source
-        .description(commit, source.files.clone())
+    let description = into
+        .description(commit, into.files.clone())
         .context("writing source.json")?;
     Ok(Some(SourceUpdate {
-        name: source.name.clone(),
-        from: source.version.clone(),
-        to: commit.clone(),
         notes,
         writes: vec![(
             format!("{SOURCES_DIR}/{}/{DESCRIPTION}", source.name),
@@ -319,7 +381,13 @@ fn write(path: &Path, bytes: &[u8]) -> Result<()> {
 /// The text the pull request body starts with.
 pub const REOPEN_NOTICE: &str = "**리뷰하기 전에 이 PR을 닫았다가 다시 열어 주세요.** 이 PR은 원천 갱신 작업이 기본 `GITHUB_TOKEN`으로 열고 고치므로, 필수 검사(`CI Gate`, `Markdown`, `Validate PR title`)가 저절로 돌지 않습니다. 닫았다 다시 열면 그 검사들이 돕니다. 갱신 작업이 이 PR을 고칠 때마다 다시 닫았다 열어야 하고, 그 전에 한 승인은 새 차이를 보지 않은 것이므로 다시 검토해야 합니다.";
 
-fn summary(updates: &[SourceUpdate], old: &Built, new: &Built, after: &Catalog) -> String {
+fn summary(
+    updates: &[SourceUpdate],
+    before: &Catalog,
+    old: &Built,
+    new: &Built,
+    after: &Catalog,
+) -> String {
     let mut text = String::new();
     let _ = writeln!(text, "{REOPEN_NOTICE}\n");
     let _ = writeln!(
@@ -329,12 +397,21 @@ fn summary(updates: &[SourceUpdate], old: &Built, new: &Built, after: &Catalog) 
 
     let _ = writeln!(text, "## 원천\n");
     let _ = writeln!(text, "| 원천 | 이전 판 | 새 판 |\n| --- | --- | --- |");
-    for update in updates {
-        let _ = writeln!(
-            text,
-            "| `{}` | `{}` | `{}` |",
-            update.name, update.from, update.to
-        );
+    // Every source the candidate holds at another version than `main`,
+    // including one an earlier run moved on the branch of the pull request.
+    let versions = |catalog: &Catalog| -> BTreeMap<String, String> {
+        catalog
+            .sources
+            .iter()
+            .map(|source| (source.name.clone(), source.version.clone()))
+            .collect()
+    };
+    let (from, to) = (versions(before), versions(after));
+    for (name, version) in &to {
+        let old = from.get(name).map_or("(없음)", String::as_str);
+        if old != version {
+            let _ = writeln!(text, "| `{name}` | `{old}` | `{version}` |");
+        }
     }
     let _ = writeln!(text);
     for note in updates.iter().flat_map(|update| &update.notes) {
@@ -370,11 +447,25 @@ fn summary(updates: &[SourceUpdate], old: &Built, new: &Built, after: &Catalog) 
             );
         }
     }
+    for list in UA_LISTS {
+        let [added, changed, removed] = ua_changes(old, new, list);
+        if [added, changed, removed] != [0; 3] {
+            let _ = writeln!(
+                text,
+                "| `{UA_REGEXES}` `{list}` | {added} | {changed} | {removed} |"
+            );
+        }
+    }
     let _ = writeln!(
         text,
         "\n뺀 목록(`dropped.jsonl`)의 항목: {}개 → {}개",
         old.dropped.len(),
         new.dropped.len()
+    );
+
+    let _ = writeln!(
+        text,
+        "\n`{UA_REGEXES}`의 파서는 목록과 `regex`로 셉니다. 같은 `regex`의 파서가 다른 값으로 바뀌면 바뀐 것입니다."
     );
 
     let unmapped = |built: &Built| -> BTreeSet<(String, Unmapped)> {
@@ -416,6 +507,21 @@ fn summary(updates: &[SourceUpdate], old: &Built, new: &Built, after: &Catalog) 
         &moved,
     );
     text
+}
+
+/// Returns how many parsers of a list of `ua/regexes.json` were added,
+/// changed and removed, each told by its `regex`.
+fn ua_changes(old: &Built, new: &Built, list: &str) -> [usize; 3] {
+    let empty = BTreeMap::new();
+    let old = old.ua_parsers.get(list).unwrap_or(&empty);
+    let new = new.ua_parsers.get(list).unwrap_or(&empty);
+    let added = new.keys().filter(|regex| !old.contains_key(*regex)).count();
+    let removed = old.keys().filter(|regex| !new.contains_key(*regex)).count();
+    let changed = new
+        .iter()
+        .filter(|(regex, parsers)| old.get(*regex).is_some_and(|before| before != *parsers))
+        .count();
+    [added, changed, removed]
 }
 
 /// Returns the OUI prefixes that lost their vendor and those whose vendor

@@ -147,7 +147,12 @@ fn sources(repo: &Repo) -> BTreeMap<PathBuf, Vec<u8>> {
 }
 
 fn run(setup: &Setup, latest: &Latest) -> anyhow::Result<Option<Updated>> {
-    update(setup.repo.path(), setup.cache.path(), latest)
+    update(
+        setup.repo.path(),
+        setup.repo.path(),
+        setup.cache.path(),
+        latest,
+    )
 }
 
 fn description(repo: &Repo, name: &str) -> Value {
@@ -227,6 +232,142 @@ fn a_changed_file_moves_the_pin_and_is_summarized() {
         "{summary}"
     );
     assert!(summary.contains("| `ssh.jsonl` | 1 | 0 | 0 |"), "{summary}");
+}
+
+#[test]
+fn a_change_of_uap_core_alone_is_counted_by_parser() {
+    let setup = setup();
+    let regexes = REGEXES_YAML
+        .replace(
+            "device_parsers:\n",
+            "  - regex: '(FreeBSD)'\ndevice_parsers:\n",
+        )
+        .replace(
+            "    device_replacement: 'Generic Smartphone'\n",
+            "    device_replacement: 'Generic Smartphone'\n    brand_replacement: 'Generic'\n",
+        );
+    let moved = setup.uap.commit(&[("regexes.yaml", regexes.as_bytes())]);
+    setup.uap.seed(setup.cache.path(), "uap-core");
+    let (_dir, latest) = latest(&setup, &MAL, &[("uap-core", &moved)]);
+    let updated = run(&setup, &latest).unwrap().unwrap();
+    assert_eq!(updated.paths, ["sources/uap-core/source.json"]);
+    let summary = &updated.summary;
+    assert!(
+        summary.contains(&format!(
+            "| `uap-core` | `{}` | `{moved}` |",
+            setup.uap_commit
+        )),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("| `ua/regexes.json` `os_parsers` | 1 | 0 | 0 |"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("| `ua/regexes.json` `device_parsers` | 0 | 1 | 0 |"),
+        "{summary}"
+    );
+    assert!(!summary.contains("`user_agent_parsers` |"), "{summary}");
+    assert!(!summary.contains(".jsonl` |"), "{summary}");
+}
+
+/// Copies a directory and everything in it.
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_dir(&path, &target);
+        } else {
+            fs::copy(&path, &target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_candidate_is_built_with_what_people_added_to_it() {
+    let setup = setup();
+    let before = sources(&setup.repo);
+    // The branch of the open update pull request: an earlier run moved
+    // uap-core on it, and people mapped a company's new name and fixed the
+    // license of recog.
+    let branch = tempfile::tempdir().unwrap();
+    copy_dir(setup.repo.path(), branch.path());
+    let license = setup
+        .uap
+        .commit(&[("LICENSE", b"Copyright 2026 Google Inc.\n")]);
+    setup.uap.seed(setup.cache.path(), "uap-core");
+    let path = branch.path().join("sources/uap-core/source.json");
+    let mut uap: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    uap["version"] = json!(license);
+    fs::write(&path, uap.to_string()).unwrap();
+    let path = branch.path().join("sources/recog/source.json");
+    let mut recog: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    recog["license"] = json!("BSD-2-Clause");
+    fs::write(&path, recog.to_string()).unwrap();
+    let path = branch.path().join("tables/vendor_map.jsonl");
+    let mut map = fs::read_to_string(&path).unwrap();
+    map.push_str(&json!({"source": "ieee-ra", "name": "New Name", "vendor": "Apple"}).to_string());
+    map.push('\n');
+    fs::write(&path, map).unwrap();
+
+    let ssh = SSH_XML.replace(
+        "</fingerprints>",
+        r#"  <fingerprint pattern="^Added$">
+    <param pos="0" name="hw.vendor" value="Apple"/>
+  </fingerprint>
+</fingerprints>"#,
+    );
+    let moved = setup.recog.commit(&[(SSH, ssh.as_bytes())]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let mut mal = MAL.to_vec();
+    mal[0] = ("001122", "New Name");
+    let (_dir, latest) = latest(&setup, &mal, &[("recog", &moved)]);
+    let updated = update(
+        setup.repo.path(),
+        branch.path(),
+        setup.cache.path(),
+        &latest,
+    )
+    .unwrap()
+    .unwrap();
+
+    // `main` is left as it is; the branch gets the new sources and keeps
+    // what people changed.
+    assert_eq!(sources(&setup.repo), before);
+    let read = |name: &str| -> Value {
+        let path = branch.path().join(format!("sources/{name}/source.json"));
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    assert_eq!(read("recog")["version"], moved.as_str());
+    assert_eq!(read("recog")["license"], "BSD-2-Clause");
+    assert_eq!(read("ieee-ra")["version"], "2026-12-25");
+    assert_eq!(read("uap-core")["version"], license.as_str());
+
+    // The summary is of the branch as it now is: the new name is mapped, so
+    // no prefix lost its vendor and no name is newly unmapped, and it
+    // compares with `main`, so the earlier move of uap-core is there too.
+    let summary = &updated.summary;
+    assert!(!summary.contains("001122"), "{summary}");
+    assert!(!summary.contains("New Name"), "{summary}");
+    assert!(summary.contains("| `ssh.jsonl` | 1 | 0 | 0 |"), "{summary}");
+    assert!(!summary.contains("| `oui.jsonl`"), "{summary}");
+    assert!(
+        summary.contains(&format!(
+            "| `uap-core` | `{}` | `{license}` |",
+            setup.uap_commit
+        )),
+        "{summary}"
+    );
+
+    // Built from `main` alone, the same update loses the prefix's vendor.
+    let updated = run(&setup, &latest).unwrap().unwrap();
+    assert!(
+        updated.summary.contains("MA-L 001122\tApple\tNew Name"),
+        "{}",
+        updated.summary
+    );
 }
 
 #[test]

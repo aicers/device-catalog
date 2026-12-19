@@ -736,23 +736,31 @@ Where the crate handles key material or secrets:
   source only when what the build reads of it changed: the sorted IEEE
   copy, or a Recog or uap-core file the build reads or the source's
   license file. A new commit, a new line order, new addresses or a new
-  download date alone change nothing. It builds a pack from the sources of
-  `main` and one from the updated sources, and fails, opening and changing
-  no pull request, when a source cannot be fetched, a list is not whole or
-  shrinks under 90% of its copy, or a build fails.
+  download date alone change nothing. When an update pull request is open
+  (`build/scripts/find-update-pr.sh`), the updated sources are written
+  into, and built on, the head of its branch with the commits people added
+  to it (`--into`); otherwise into `main`. It builds a pack from the
+  sources of `main` and one from that candidate, and fails, opening and
+  changing no pull request, when a source cannot be fetched, a list is not
+  whole or shrinks under 90% of its copy, or a build fails.
 - `build/scripts/propose-update.sh` then opens a pull request titled
   `chore(sources): update the pinned public sources` from a new branch
   `source-updates/<run id>`, or, when one it opened is still open, commits
   on top of that branch, never force-pushing, so commits people added to
-  it stay, and replaces its body. These branches are the one other
-  exception to the branch names above, and need no issue. The body
+  it stay, and replaces its body. It changes nothing, and fails, when the
+  open update pull request or the head of its branch is no longer the one
+  the update was built on; the next run builds it again. These branches
+  are the one other exception to the branch names above, and need no
+  issue. The body
   summarizes each source's old and new version, the rules added, changed
-  and removed, the names newly left unmapped and the prefixes that lost or
+  and removed, the parsers of `ua/regexes.json` added, changed and
+  removed, the names newly left unmapped and the prefixes that lost or
   changed their vendor, compared with the pack of `main`'s sources, not
   with the highest release. Names from the sources appear only in code
   blocks.
-- The job uses the default `GITHUB_TOKEN`, and only its second job may
-  write (`contents`, `pull-requests`); no other secret and no environment
+- The job uses the default `GITHUB_TOKEN`. Its first job only reads the
+  open pull requests, and only its last job may write (`contents`,
+  `pull-requests`); no other secret and no environment
   belong to it. A pull request opened, or a push made, with that token
   starts no workflow run, so the body tells the reviewer to close and
   reopen it before reviewing, which runs `CI Gate`, `Markdown` and

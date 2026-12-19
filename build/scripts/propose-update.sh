@@ -8,12 +8,18 @@
 # `device-catalog update` wrote, one to a line; `files/`, those files at
 # the same paths; and `body.md`, the pull request body.
 #
-# The open update pull request is the one into `main` that github-actions
-# opened from a branch of this repository named `source-updates/...`. When
-# there is one, the files are committed on top of its branch, which keeps
-# every commit people added to it, and its body is replaced. Otherwise a
-# new branch, NEW_BRANCH, is made from the commit checked out, and a new
-# pull request opened from it. Nothing is ever force-pushed.
+# BUILT_ON is what `find-update-pr.sh` printed when the update job ran:
+# the open update pull request whose branch the files were built on, or
+# nothing when the job built them on `main`. If the script prints anything
+# else now, because the pull request was opened, closed or pushed to in
+# between, the files and the body may not be those of the branch, and this
+# fails without changing anything; the next run builds them again.
+#
+# When a pull request is open, the files are committed on top of its
+# branch, which keeps every commit people added to it, and its body is
+# replaced. Otherwise a new branch, NEW_BRANCH, is made from the commit
+# checked out, and a new pull request opened from it. Nothing is ever
+# force-pushed, so a push to the branch after the check fails too.
 #
 # Needs `gh` with GH_TOKEN, the repository in GH_REPO, the new branch's
 # name in NEW_BRANCH, and a checkout of `main` whose `origin` the token
@@ -22,21 +28,22 @@ set -euo pipefail
 
 dir="$1"
 title='chore(sources): update the pinned public sources'
-prefix='source-updates/'
 
-ours="select((.isCrossRepository | not)"
-ours+=" and .author.login == \"app/github-actions\""
-ours+=" and (.headRefName | startswith(\"${prefix}\")))"
-open="$(gh pr list --repo "${GH_REPO}" --state open --base main --limit 100 \
-  --json number,headRefName,isCrossRepository,author \
-  --jq "[.[] | ${ours}] | first // empty | \"\(.number) \(.headRefName)\"")"
+open="$("$(dirname "$0")/find-update-pr.sh")"
+if [ "${open}" != "${BUILT_ON}" ]; then
+  echo "the open update pull request is now \"${open}\", not \"${BUILT_ON}\" as it was when the sources were built; run the update again" >&2
+  exit 1
+fi
 
 if [ -n "${open}" ]; then
-  number="${open%% *}"
-  branch="${open#* }"
+  read -r number branch commit <<<"${open}"
   git fetch --quiet --no-tags origin \
     "+refs/heads/${branch}:refs/remotes/origin/${branch}"
   git checkout --quiet -B "${branch}" "refs/remotes/origin/${branch}"
+  if [ "$(git rev-parse HEAD)" != "${commit}" ]; then
+    echo "${branch} is no longer at ${commit}; run the update again" >&2
+    exit 1
+  fi
 else
   number=""
   branch="${NEW_BRANCH}"

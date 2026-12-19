@@ -153,6 +153,14 @@ pub(crate) const DHCP_XML: &str = r#"<?xml version="1.0"?>
     <param pos="0" name="os.version" value="5.1"/>
     <param pos="0" name="os.device" value="Router"/>
   </fingerprint>
+  <fingerprint pattern="^(\w+) Printer (\w+)$">
+    <description>A vendor from a capture group, a version filled in</description>
+    <example>Acme Printer M1</example>
+    <param pos="1" name="hw.vendor"/>
+    <param pos="0" name="hw.device" value="Printer"/>
+    <param pos="2" name="hw.model"/>
+    <param pos="0" name="os.version" value="{hw.model}"/>
+  </fingerprint>
 </fingerprints>
 "#;
 
@@ -483,6 +491,31 @@ fn vendors_come_from_hw_vendor_alone() {
         json!({"device_type": "printer", "vendor": "HP"})
     );
     assert_eq!(printer["grade"], "medium");
+    // `hw.product` fills no cell, so leaving it out empties none.
+    assert_eq!(
+        dropped_of(&dropped, &format!("{DHCP} ^HP LaserJet (\\w+)$")),
+        []
+    );
+
+    // A vendor from a capture group, and a version filled in from another
+    // param, empty their cells, and the dropped list says why.
+    assert_eq!(
+        dhcp[r"^(\w+) Printer (\w+)$"]["result"],
+        json!({"device_type": "printer"})
+    );
+    assert_eq!(
+        dropped_of(&dropped, &format!("{DHCP} ^(\\w+) Printer (\\w+)$")),
+        [
+            (
+                Some("os_version"),
+                r#"os.version "{hw.model}" is filled in from other params, and only fixed values are taken"#
+            ),
+            (
+                Some("vendor"),
+                "hw.vendor is taken from capture group 1, and only fixed values are taken"
+            ),
+        ]
+    );
 
     // An unmapped vendor is left empty and listed with its name.
     assert_eq!(
@@ -510,6 +543,13 @@ fn operating_systems_are_mapped_from_vendor_family_and_product() {
     assert_eq!(
         dhcp[r"^android-dhcp-([\d.]+)$"]["result"],
         json!({"os_family": "android", "os_name": "Android"})
+    );
+    assert_eq!(
+        dropped_of(&dropped, &format!("{DHCP} ^android-dhcp-([\\d.]+)$")),
+        [(
+            Some("os_version"),
+            "os.version is taken from capture group 1, and only fixed values are taken"
+        )]
     );
     assert_eq!(
         dhcp["^chromeos$"]["result"],

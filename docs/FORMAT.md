@@ -458,7 +458,8 @@ Every source:
   left out, and the dropped list says so.
 - Only values the source fixes are taken. A value the source takes from a
   capture group, or fills in from other values, as in `{hw.model}`, is
-  taken to be not there.
+  taken to be not there. Where it is the value a cell would come from,
+  the cell stays empty, and the dropped list says so.
 
 ### `ieee-ra`: `oui.jsonl`
 
@@ -558,6 +559,8 @@ A source rule is listed when:
 - its regular expression does not compile
 - a name in it has no row in a mapping table or `products.jsonl`, which
   empties the cell
+- the value a cell would come from is taken from a capture group or
+  filled in from other values, which empties the cell
 - it has a flag the build does not know, or two fingerprints of one file
   share its pattern
 - an mDNS fingerprint is of a TXT key not taken, or its pattern does not
