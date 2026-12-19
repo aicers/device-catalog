@@ -671,6 +671,7 @@
 {"source":"ieee-ra","name":"vision systems safety tech","vendor":"Vision Systems Safety Tech"}
 {"source":"ieee-ra","name":"vivo Mobile Communication Co., Ltd.","vendor":"vivo"}
 {"source":"ieee-ra","name":"zte corporation","vendor":"ZTE"}
+{"source":"recog","name":"AMI","vendor":"American Megatrends"}
 {"source":"recog","name":"APC","vendor":"APC"}
 {"source":"recog","name":"AXIS","vendor":"Axis Communications"}
 {"source":"recog","name":"Aerohive","vendor":"Aerohive Networks"}
@@ -681,6 +682,7 @@
 {"source":"recog","name":"Cambium Networks","vendor":"Cambium Networks"}
 {"source":"recog","name":"Canon","vendor":"Canon"}
 {"source":"recog","name":"Cisco","vendor":"Cisco"}
+{"source":"recog","name":"D-Link","vendor":"D-Link"}
 {"source":"recog","name":"Dell","vendor":"Dell"}
 {"source":"recog","name":"Digium","vendor":"Digium"}
 {"source":"recog","name":"DrayTek","vendor":"DrayTek"}
@@ -691,12 +693,18 @@
 {"source":"recog","name":"Juniper","vendor":"Juniper Networks"}
 {"source":"recog","name":"LG","vendor":"LG Electronics"}
 {"source":"recog","name":"Lexmark","vendor":"Lexmark"}
+{"source":"recog","name":"Loxone","vendor":"Loxone"}
 {"source":"recog","name":"Meraki","vendor":"Cisco"}
 {"source":"recog","name":"Mitel","vendor":"Mitel"}
 {"source":"recog","name":"NetApp","vendor":"NetApp"}
+{"source":"recog","name":"Netgear","vendor":"NETGEAR"}
 {"source":"recog","name":"Polycom","vendor":"Polycom"}
+{"source":"recog","name":"Roku","vendor":"Roku"}
 {"source":"recog","name":"Ruijie","vendor":"Ruijie Networks"}
 {"source":"recog","name":"Samsung","vendor":"Samsung"}
+{"source":"recog","name":"Siqura","vendor":"Siqura"}
+{"source":"recog","name":"Sonos","vendor":"Sonos"}
+{"source":"recog","name":"Steinsvik","vendor":"Steinsvik"}
 {"source":"recog","name":"Vaddio","vendor":"Vaddio"}
 {"source":"recog","name":"Xerox","vendor":"Xerox"}
 {"source":"recog","name":"Yealink","vendor":"Yealink"}

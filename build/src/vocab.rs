@@ -72,12 +72,24 @@ pub enum Role {
 }
 
 /// How far a rule's result can be trusted.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Grade {
     High,
     Medium,
     Low,
+}
+
+impl Grade {
+    /// Returns the grade as the format writes it.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::High => "high",
+            Self::Medium => "medium",
+            Self::Low => "low",
+        }
+    }
 }
 
 /// A transport protocol.
@@ -164,4 +176,35 @@ pub(crate) fn is_product(text: &str) -> bool {
             .iter()
             .all(|half| !half.is_empty() && half.trim() == *half && !half.contains(':'))
     })
+}
+
+/// Returns whether `text` is an https address: `https://`, then at least
+/// one character, and no whitespace anywhere.
+#[must_use]
+pub(crate) fn is_https_url(text: &str) -> bool {
+    text.strip_prefix("https://")
+        .is_some_and(|rest| !rest.is_empty())
+        && !text.contains(char::is_whitespace)
+}
+
+/// Returns whether `text` is a DNS-SD service type as REview compares it:
+/// `_<name>._tcp` or `_<name>._udp`, in lowercase, without `.local` or a
+/// trailing dot. The name is lowercase letters, digits and hyphens, has at
+/// least one letter, and neither starts nor ends with a hyphen nor has two
+/// in a row (RFC 6335, section 5.1).
+#[must_use]
+pub(crate) fn is_service_name(text: &str) -> bool {
+    let Some(name) = text
+        .strip_suffix("._tcp")
+        .or_else(|| text.strip_suffix("._udp"))
+        .and_then(|rest| rest.strip_prefix('_'))
+    else {
+        return false;
+    };
+    name.bytes()
+        .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-'))
+        && name.bytes().any(|byte| byte.is_ascii_lowercase())
+        && !name.starts_with('-')
+        && !name.ends_with('-')
+        && !name.contains("--")
 }

@@ -7,7 +7,8 @@ and which sources may be added, are described in
 - `ieee-ra`: the IEEE Registration Authority's MA-L, MA-M and MA-S lists,
   as sorted copies of their prefixes and organization names in `files/`
 - `recog`: Rapid7 Recog's DHCP vendor class, mDNS device-info and SSH
-  banner fingerprints, fetched at the pinned commit
+  banner fingerprints, and its HTTP server fingerprints of UPnP devices,
+  fetched at the pinned commit
 - `uap-core`: ua-parser's `regexes.yaml`, fetched at the pinned commit
 
 The `Update sources` workflow moves them to their latest versions; see

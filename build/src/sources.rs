@@ -9,7 +9,11 @@ use std::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::{problem::Problem, rows::parse_exact, vocab::is_iso_date};
+use crate::{
+    problem::Problem,
+    rows::parse_exact,
+    vocab::{is_https_url, is_iso_date},
+};
 
 pub(crate) const SOURCES_DIR: &str = "sources";
 const README: &str = "README.md";
@@ -218,7 +222,7 @@ fn check_description(
         ("license_url", &description.license_url),
     ] {
         require(
-            url.starts_with("https://") && !url.contains(char::is_whitespace),
+            is_https_url(url),
             &format!("`{cell}` must be an https address"),
         );
     }

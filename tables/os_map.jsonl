@@ -37,3 +37,25 @@
 {"source":"recog","os.vendor":"NetApp","os.family":"Data ONTAP","os.product":"Data ONTAP","os_family":"embedded"}
 {"source":"recog","os.vendor":"Wind River","os.product":"VxWorks","os_family":"embedded","os_name":"VxWorks"}
 {"source":"recog","os.vendor":"Zyxel","os.product":"ZyNOS firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Apple","os.product":"Mac OS X","os_family":"macos","os_name":"macOS"}
+{"source":"recog","os.vendor":"Ubuntu","os.product":"Linux","os_family":"linux","os_name":"Ubuntu"}
+{"source":"recog","os.vendor":"Debian","os.product":"Linux","os_family":"linux","os_name":"Debian"}
+{"source":"recog","os.vendor":"Fedora Project","os.family":"Linux","os.product":"Fedora Core","os_family":"linux","os_name":"Fedora"}
+{"source":"recog","os.vendor":"Linux","os.family":"OpenWRT","os.product":"Kamikaze","os_family":"linux","os_name":"OpenWrt"}
+{"source":"recog","os.vendor":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"Linksys","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"AMI","os.family":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"AXIS","os.family":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"Siqura","os.family":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"Steinsvik","os.family":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"Tomato","os.family":"Linux","os.product":"Tomato","os_family":"linux"}
+{"source":"recog","os.vendor":"TomatoUSB","os.family":"Linux","os.product":"TomatoUSB","os_family":"linux"}
+{"source":"recog","os.vendor":"SmoothWall","os.product":"SmoothWall","os_family":"linux"}
+{"source":"recog","os.vendor":"FreeBSD","os.product":"FreeBSD","os_family":"bsd","os_name":"FreeBSD"}
+{"source":"recog","os.vendor":"Microsoft","os.product":"Windows XP","os_family":"windows","os_name":"Windows XP"}
+{"source":"recog","os.vendor":"Microsoft","os.product":"Windows 7","os_family":"windows","os_name":"Windows 7"}
+{"source":"recog","os.vendor":"Microsoft","os.product":"Windows 8","os_family":"windows"}
+{"source":"recog","os.vendor":"AVM","os.family":"FRITZ!Box","os_family":"embedded"}
+{"source":"recog","os.vendor":"D-Link","os.product":"ipOS","os_family":"embedded"}
+{"source":"recog","os.vendor":"TP-LINK","os.product":"ipOS","os_family":"embedded"}

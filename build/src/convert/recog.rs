@@ -1,6 +1,7 @@
 //! Rapid7 Recog: its DHCP vendor class, mDNS device-info and SSH banner
-//! fingerprints, made into `dhcp_vendor_class.jsonl`, `mdns.jsonl` and
-//! `ssh.jsonl` rules.
+//! fingerprints, and its HTTP server fingerprints of UPnP devices, made
+//! into `dhcp_vendor_class.jsonl`, `mdns.jsonl`, `ssh.jsonl` and
+//! `ssdp.jsonl` rules.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -9,9 +10,11 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use regex::Regex;
 
 use crate::{
-    catalog::{Catalog, Converted, Dropped, SourceRule, Unmapped},
+    catalog::{Catalog, Converted, Dropped, Sample, SourceRule, Unmapped},
     maps::{DEVICE_TYPE_MAP, OS_MAP, OsKey, VENDOR_MAP},
-    rows::{DhcpVendorClassRule, MdnsRule, Outcome, Rule, SshRule, compile_pattern},
+    rows::{
+        DhcpVendorClassRule, MdnsRule, Outcome, Rule, RuleFile, SsdpRule, SshRule, compile_pattern,
+    },
     sources::sha256_hex,
     vocab::Grade,
 };
@@ -19,11 +22,16 @@ use crate::{
 /// The name of the source in `sources/`.
 pub const SOURCE: &str = "recog";
 /// The fingerprint files taken, and the files the license is in.
-pub(crate) const FILES: [&str; 3] = [DHCP_VENDOR_CLASS, MDNS, SSH];
+pub(crate) const FILES: [&str; 4] = [DHCP_VENDOR_CLASS, MDNS, SSH, HTTP_SERVERS];
 pub(crate) const LICENSE_FILES: [&str; 2] = ["LICENSE", "COPYING"];
 const DHCP_VENDOR_CLASS: &str = "xml/dhcp_vendor_class.xml";
 const MDNS: &str = "xml/mdns_device-info_txt.xml";
 const SSH: &str = "xml/ssh_banners.xml";
+const HTTP_SERVERS: &str = "xml/http_servers.xml";
+/// The text an HTTP server fingerprint's pattern has when it is of a UPnP
+/// device, whose SSDP `SERVER` text is the one its HTTP server sends. Only
+/// these fingerprints of `HTTP_SERVERS` are taken.
+const UPNP: &str = "UPnP";
 /// The TXT record keys whose fingerprints are taken.
 const TXT_KEYS: [&str; 10] = [
     "md",
@@ -46,6 +54,7 @@ enum Kind {
     DhcpVendorClass,
     Mdns,
     Ssh,
+    Ssdp,
 }
 
 impl Kind {
@@ -54,6 +63,7 @@ impl Kind {
             DHCP_VENDOR_CLASS => Some(Self::DhcpVendorClass),
             MDNS => Some(Self::Mdns),
             SSH => Some(Self::Ssh),
+            HTTP_SERVERS => Some(Self::Ssdp),
             _ => None,
         }
     }
@@ -63,12 +73,19 @@ impl Kind {
             Self::DhcpVendorClass => "recog-dhcp-vendor-class",
             Self::Mdns => "recog-mdns",
             Self::Ssh => "recog-ssh",
+            Self::Ssdp => "recog-ssdp",
         }
+    }
+
+    /// Returns whether a fingerprint of the file is taken at all. One that
+    /// is not is not a rule of the pack, and not in the dropped list either.
+    fn takes(self, fingerprint: &Fingerprint) -> bool {
+        self != Self::Ssdp || fingerprint.pattern.contains(UPNP)
     }
 }
 
 /// A `<param>` of a fingerprint.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Param {
     /// 0 for a fixed value, or the capture group the value is in.
     pos: usize,
@@ -77,7 +94,7 @@ struct Param {
 }
 
 /// An `<example>` of a fingerprint.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Example {
     text: String,
     /// What the fingerprint should find in it, by param name.
@@ -85,7 +102,7 @@ struct Example {
 }
 
 /// One `<fingerprint>`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Fingerprint {
     pattern: String,
     flags: Vec<String>,
@@ -139,22 +156,34 @@ impl Fingerprint {
 /// # Errors
 ///
 /// Returns an error if a file is missing or is not a Recog fingerprint
-/// file.
+/// file, or if `xml/http_servers.xml` has no fingerprint of a UPnP device.
 pub(crate) fn convert(catalog: &Catalog, files: &BTreeMap<String, Vec<u8>>) -> Result<Converted> {
     let mut rules = Vec::new();
     let mut dropped = Vec::new();
+    let mut samples = Vec::new();
     for path in FILES {
         let kind = Kind::of(path).context("a fingerprint file without a kind")?;
         let bytes = files
             .get(path)
             .with_context(|| format!("{SOURCE} has no {path}"))?;
-        let fingerprints = parse(bytes).with_context(|| format!("reading {SOURCE} {path}"))?;
+        let fingerprints =
+            taken(kind, bytes).with_context(|| format!("reading {SOURCE} {path}"))?;
+        if kind == Kind::Ssdp && fingerprints.is_empty() {
+            bail!("{SOURCE} {path} has no fingerprint whose pattern has {UPNP:?}");
+        }
         let mut patterns: HashMap<&str, usize> = HashMap::new();
         for fingerprint in &fingerprints {
             *patterns.entry(&fingerprint.pattern).or_default() += 1;
         }
         for fingerprint in &fingerprints {
             let name = format!("{path} {}", fingerprint.pattern);
+            if kind == Kind::Ssdp {
+                samples.extend(fingerprint.examples.iter().map(|example| Sample {
+                    file: RuleFile::Ssdp,
+                    rule: name.clone(),
+                    text: example.text.clone(),
+                }));
+            }
             if patterns.get(fingerprint.pattern.as_str()) > Some(&1) {
                 dropped.push(drop_rule(
                     &name,
@@ -185,7 +214,32 @@ pub(crate) fn convert(catalog: &Catalog, files: &BTreeMap<String, Vec<u8>>) -> R
         source: SOURCE.to_owned(),
         rules,
         dropped,
+        samples,
     })
+}
+
+/// Reads the fingerprints of a file that the build takes.
+fn taken(kind: Kind, bytes: &[u8]) -> Result<Vec<Fingerprint>> {
+    let mut fingerprints = parse(bytes)?;
+    fingerprints.retain(|fingerprint| kind.takes(fingerprint));
+    Ok(fingerprints)
+}
+
+/// Returns what the build reads of a fetched file, in a form two versions
+/// of the file can be compared in: of `xml/http_servers.xml`, the
+/// fingerprints of UPnP devices, in no particular order; of any other file,
+/// or one that cannot be read, its bytes.
+pub(crate) fn read_by_build(path: &str, bytes: &[u8]) -> Vec<u8> {
+    let Some(kind) = Kind::of(path).filter(|kind| *kind == Kind::Ssdp) else {
+        return bytes.to_vec();
+    };
+    match taken(kind, bytes) {
+        Ok(mut fingerprints) => {
+            fingerprints.sort_unstable();
+            format!("{fingerprints:?}").into_bytes()
+        }
+        Err(_) => bytes.to_vec(),
+    }
 }
 
 fn drop_rule(name: &str, reason: &str, unmapped: Vec<Unmapped>) -> Dropped {
@@ -418,6 +472,13 @@ fn convert_one(catalog: &Catalog, kind: Kind, fingerprint: &Fingerprint) -> Fing
             product,
             version_group,
             grade,
+        }),
+        Kind::Ssdp => Rule::Ssdp(SsdpRule {
+            id,
+            pattern,
+            result,
+            grade,
+            evidence: Vec::new(),
         }),
     };
     FingerprintOutcome {

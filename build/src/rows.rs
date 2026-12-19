@@ -14,8 +14,12 @@ use serde::{
 use serde_json::Value;
 
 use crate::vocab::{
-    DeviceType, Grade, OsFamily, PrefixBits, Proto, Role, Ttl, UaField, is_iso_date,
+    DeviceType, Grade, OsFamily, PrefixBits, Proto, Role, Ttl, UaField, is_https_url, is_iso_date,
+    is_service_name,
 };
+
+/// What a service name that does not have its form is refused for.
+const SERVICE_FORM: &str = "a service name is `_<name>._tcp` or `_<name>._udp` in lowercase, without `.local` or a trailing dot";
 
 /// Reads an optional cell that is there. `null` is not a way to leave a
 /// cell out.
@@ -111,6 +115,9 @@ pub enum Evidence {
     Capture { date: String, device: String },
     /// A rule of a public source.
     SourceRule { source: String, rule: String },
+    /// A public specification, registry or manufacturer's document, by its
+    /// address.
+    Document { url: String },
 }
 
 /// What a classification rule says of a device.
@@ -554,10 +561,12 @@ impl Rule {
                     rule.service.is_some() || rule.txt_key.is_some(),
                     "one of `service` and `txt_key` is required",
                 );
-                require(
-                    rule.service.as_ref().is_none_or(|name| !name.is_empty()),
-                    "`service` is empty",
-                );
+                if let Some(name) = &rule.service {
+                    require(
+                        is_service_name(name),
+                        &format!("`service` is {name:?}: {SERVICE_FORM}"),
+                    );
+                }
                 require(
                     rule.txt_key.as_ref().is_none_or(|key| !key.is_empty()),
                     "`txt_key` is empty",
@@ -598,12 +607,15 @@ impl Rule {
                         &format!("`{cell}` has port 0"),
                     );
                 }
-                require(
-                    rule.any_mdns_service.as_ref().is_none_or(|names| {
-                        !names.is_empty() && names.iter().all(|name| !name.is_empty())
-                    }),
-                    "`any_mdns_service` is empty or has an empty name",
-                );
+                if let Some(names) = &rule.any_mdns_service {
+                    require(!names.is_empty(), "`any_mdns_service` is empty");
+                    for name in names {
+                        require(
+                            is_service_name(name),
+                            &format!("`any_mdns_service` has {name:?}: {SERVICE_FORM}"),
+                        );
+                    }
+                }
             }
             Self::DhcpVendorClass(_) | Self::Syn(_) | Self::Ssdp(_) => {}
         }
@@ -639,6 +651,13 @@ impl Rule {
                     }
                     if rule.trim().is_empty() {
                         problems.push("the evidence names no source rule".to_owned());
+                    }
+                }
+                Evidence::Document { url } => {
+                    if !is_https_url(url) {
+                        problems.push(format!(
+                            "evidence document {url:?} is not an https address without whitespace"
+                        ));
                     }
                 }
             }
