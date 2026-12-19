@@ -16,7 +16,9 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    converts::{DHCP, DHCP_XML, MDNS, MDNS_XML, REGEXES_YAML, SSH, SSH_XML, repo, rows},
+    converts::{
+        DHCP, DHCP_XML, HTTP, HTTP_XML, MDNS, MDNS_XML, REGEXES_YAML, SSH, SSH_XML, repo, rows,
+    },
     ieee::{MAL, ieee_source},
     repo::{Repo, Upstream, git},
 };
@@ -71,6 +73,7 @@ fn setup() -> Setup {
         (SSH, SSH_XML.as_bytes()),
         (DHCP, DHCP_XML.as_bytes()),
         (MDNS, MDNS_XML.as_bytes()),
+        (HTTP, HTTP_XML.as_bytes()),
         ("LICENSE", b"Copyright: 2014, Rapid7, Inc.\n"),
         ("COPYING", b"BSD-2-Clause\n"),
         ("README.md", b"Recog\n"),
@@ -269,6 +272,88 @@ fn a_change_of_uap_core_alone_is_counted_by_parser() {
     );
     assert!(!summary.contains("`user_agent_parsers` |"), "{summary}");
     assert!(!summary.contains(".jsonl` |"), "{summary}");
+}
+
+/// Commits `http` as Recog's `xml/http_servers.xml`, and runs the update
+/// with that commit as the latest.
+fn update_http(setup: &Setup, http: &str) -> Option<Updated> {
+    let moved = setup.recog.commit(&[(HTTP, http.as_bytes())]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let (_dir, latest) = latest(setup, &MAL, &[("recog", &moved)]);
+    run(setup, &latest).unwrap()
+}
+
+/// The fingerprints of `HTTP_XML` in reverse order.
+fn reversed_http() -> String {
+    let start = HTTP_XML.find("  <fingerprint").unwrap();
+    let end = HTTP_XML.rfind("</fingerprints>").unwrap();
+    let mut fingerprints: Vec<_> = HTTP_XML[start..end]
+        .split_inclusive("</fingerprint>\n")
+        .collect();
+    fingerprints.reverse();
+    format!(
+        "{}{}{}",
+        &HTTP_XML[..start],
+        fingerprints.concat(),
+        &HTTP_XML[end..]
+    )
+}
+
+#[test]
+fn http_servers_changes_only_with_its_upnp_fingerprints() {
+    let setup = setup();
+    let before = sources(&setup.repo);
+    // Other HTTP servers added and changed, the UPnP fingerprints in
+    // another order, and a description the build does not read.
+    let other = reversed_http()
+        .replace(r"^HP-ChaiSOE/1\.0$", r"^HP-ChaiSOE/2\.0$")
+        .replace("Sonos PLAY</description>", "Sonos PLAY:1</description>")
+        .replace(
+            "</fingerprints>",
+            r#"  <fingerprint pattern="^Apache$">
+    <example>Apache</example>
+    <param pos="0" name="service.product" value="HTTPD"/>
+  </fingerprint>
+</fingerprints>"#,
+        );
+    assert!(update_http(&setup, &other).is_none());
+    assert_eq!(sources(&setup.repo), before);
+}
+
+#[test]
+fn an_added_changed_or_removed_upnp_fingerprint_is_proposed() {
+    let roku = r#"  <fingerprint pattern="^Roku UPnP/\S+ MiniUPnPd/([\d\.]+)$">"#;
+    let start = HTTP_XML.find(roku).unwrap();
+    let end =
+        start + HTTP_XML[start..].find("</fingerprint>\n").unwrap() + "</fingerprint>\n".len();
+    let added = HTTP_XML.replace(
+        "</fingerprints>",
+        r#"  <fingerprint pattern="^Loxone Miniserver (.*) UPnP/1.0$">
+    <example>Loxone Miniserver 12.0 UPnP/1.0</example>
+    <param pos="0" name="hw.vendor" value="HP"/>
+  </fingerprint>
+</fingerprints>"#,
+    );
+    let changed = HTTP_XML.replace(
+        r#"<param pos="0" name="hw.device" value="Media Server"/>"#,
+        r#"<param pos="0" name="hw.device" value="WAP"/>"#,
+    );
+    let removed = format!("{}{}", &HTTP_XML[..start], &HTTP_XML[end..]);
+    for (http, counts) in [
+        (added, "| `ssdp.jsonl` | 1 | 0 | 0 |"),
+        (changed, "| `ssdp.jsonl` | 0 | 1 | 0 |"),
+        (removed, "| `ssdp.jsonl` | 0 | 0 | 1 |"),
+    ] {
+        let setup = setup();
+        let updated = update_http(&setup, &http).unwrap();
+        assert_eq!(updated.paths, ["sources/recog/source.json"]);
+        let summary = &updated.summary;
+        assert!(
+            summary.contains(&format!("`recog`: 바뀐 파일 `{HTTP}`")),
+            "{summary}"
+        );
+        assert!(summary.contains(counts), "{counts}\n{summary}");
+    }
 }
 
 /// Copies a directory and everything in it.
@@ -650,6 +735,7 @@ fn the_build_fetches_pinned_files_into_its_cache_and_reads_them_back() {
         "dhcp_vendor_class.jsonl",
         "mdns.jsonl",
         "ssh.jsonl",
+        "ssdp.jsonl",
         "ua_map.jsonl",
         "products.jsonl",
     ] {

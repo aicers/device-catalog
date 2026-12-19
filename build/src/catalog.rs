@@ -15,7 +15,7 @@ use crate::{
     problem::{Location, Problem, Problems},
     rows::{NormalizeKind, NormalizeRow, ProductRow, Rule, RuleFile, parse_exact},
     sources::{self, Source},
-    vocab::{OsFamily, is_product},
+    vocab::{Grade, OsFamily, is_product},
 };
 
 pub(crate) const TABLES_DIR: &str = "tables";
@@ -67,6 +67,20 @@ pub struct Converted {
     pub rules: Vec<SourceRule>,
     /// What the conversion itself left out.
     pub dropped: Vec<Dropped>,
+    /// The examples the source gives for its rules, which the rules of the
+    /// pack must read without giving one cell two values at one grade.
+    pub samples: Vec<Sample>,
+}
+
+/// A text a source gives as an example of one of its rules.
+#[derive(Clone, Debug)]
+pub struct Sample {
+    /// The rule file whose rules read the text. Only `ssdp.jsonl`, whose
+    /// rules are a pattern alone, is checked.
+    pub file: RuleFile,
+    /// The source's name for the rule the text is an example of.
+    pub rule: String,
+    pub text: String,
 }
 
 /// An entry of the dropped list: a source rule left out of the pack, or
@@ -252,12 +266,15 @@ impl Catalog {
         let mut rules = self.rules.clone();
         let mut dropped = Vec::new();
         let mut versions = BTreeSet::new();
+        let mut samples = Vec::new();
         for Converted {
             source,
             rules: source_rules,
             dropped: left_out,
+            samples: examples,
         } in converted
         {
+            samples.extend(examples.into_iter().map(|sample| (source.clone(), sample)));
             if !self.has_source(&source) {
                 problems.push(Problem::file(
                     format!("sources/{source}"),
@@ -318,6 +335,7 @@ impl Catalog {
 
         let names = Names::collect(&normalize, &mut problems);
         check_rules(&rules, &names, &mut problems);
+        check_samples(&rules, &samples, &mut problems);
         Problems::check(problems)?;
 
         let mut rules: Vec<_> = rules.into_iter().map(|rule| rule.value).collect();
@@ -560,6 +578,73 @@ fn check_rules(rules: &[Located<Rule>], names: &Names<'_>, problems: &mut Vec<Pr
             problems.push(Problem::new(
                 location.clone(),
                 format!("`version_group` {group} is not a capture group of `pattern`"),
+            ));
+        }
+    }
+}
+
+/// Checks that the rules of `ssdp.jsonl` that match a source's example,
+/// taken together, give no cell two values at one grade. REview takes every
+/// rule that matches, and leaves a cell empty when the highest grade that
+/// fills it gives it more than one value.
+fn check_samples(
+    rules: &[Located<Rule>],
+    samples: &[(String, Sample)],
+    problems: &mut Vec<Problem>,
+) {
+    // A rule whose pattern does not compile is reported where it is read.
+    let ssdp: Vec<_> = rules
+        .iter()
+        .filter_map(|rule| match &rule.value {
+            Rule::Ssdp(ssdp) => Some((ssdp, rule.value.compile().ok().flatten()?)),
+            _ => None,
+        })
+        .collect();
+    for (source, sample) in samples {
+        if sample.file != RuleFile::Ssdp {
+            continue;
+        }
+        // The rules that fill each cell, by grade and value.
+        let mut cells: BTreeMap<(Grade, String), BTreeMap<String, Vec<&str>>> = BTreeMap::new();
+        for (rule, regex) in &ssdp {
+            if !regex.is_match(&sample.text) {
+                continue;
+            }
+            let Ok(serde_json::Value::Object(result)) = serde_json::to_value(&rule.result) else {
+                continue;
+            };
+            for (cell, value) in result {
+                cells
+                    .entry((rule.grade, cell))
+                    .or_default()
+                    .entry(value.to_string())
+                    .or_default()
+                    .push(&rule.id);
+            }
+        }
+        for ((grade, cell), values) in cells {
+            if values.len() < 2 {
+                continue;
+            }
+            let given: Vec<_> = values
+                .into_iter()
+                .map(|(value, mut ids)| {
+                    ids.sort_unstable();
+                    format!("{value} from {}", ids.join(", "))
+                })
+                .collect();
+            problems.push(Problem::new(
+                Location::SourceRule {
+                    source: source.clone(),
+                    rule: sample.rule.clone(),
+                },
+                format!(
+                    "the {} rules that match its example {:?} give `{cell}` {}, all at grade {}",
+                    RuleFile::Ssdp.name(),
+                    sample.text,
+                    given.join(" and "),
+                    grade.as_str()
+                ),
             ));
         }
     }

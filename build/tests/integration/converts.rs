@@ -17,6 +17,7 @@ use crate::repo::{BUILT_AT, Repo, normalize_rows, source};
 pub(crate) const SSH: &str = "xml/ssh_banners.xml";
 pub(crate) const DHCP: &str = "xml/dhcp_vendor_class.xml";
 pub(crate) const MDNS: &str = "xml/mdns_device-info_txt.xml";
+pub(crate) const HTTP: &str = "xml/http_servers.xml";
 
 /// Recog's SSH banners, one fingerprint for each case.
 pub(crate) const SSH_XML: &str = r#"<?xml version="1.0"?>
@@ -194,6 +195,108 @@ pub(crate) const MDNS_XML: &str = r#"<?xml version="1.0"?>
 </fingerprints>
 "#;
 
+/// Recog's HTTP servers: fingerprints of UPnP devices as Recog writes them
+/// (BSD-2-Clause, Rapid7), one for each case, and two that are not of a
+/// UPnP device.
+pub(crate) const HTTP_XML: &str = r#"<?xml version='1.0' encoding='UTF-8'?>
+<fingerprints matches="http_header.server" protocol="http">
+  <fingerprint pattern="^Transmission$">
+    <description>Not a UPnP device, and nothing but a service</description>
+    <example>Transmission</example>
+    <param pos="0" name="service.vendor" value="TransmissionBT"/>
+    <param pos="0" name="service.product" value="Transmission"/>
+  </fingerprint>
+  <fingerprint pattern="^HP-ChaiSOE/1\.0$">
+    <description>Not a UPnP device, though it names a vendor</description>
+    <example>HP-ChaiSOE/1.0</example>
+    <param pos="0" name="hw.vendor" value="HP"/>
+    <param pos="0" name="hw.device" value="Printer"/>
+  </fingerprint>
+  <fingerprint pattern="(?i)^Linux UPnP/1.0 Sonos/([\d\.\-a-z]+) \(ZP(S?\d+)\)$">
+    <description>Sonos PLAY</description>
+    <example hw.model="S1" hw.version="39.2-47040c">Linux UPnP/1.0 Sonos/39.2-47040c (ZPS1)</example>
+    <example hw.model="120" hw.version="34.16-37101">Linux UPnP/1.0 Sonos/34.16-37101 (ZP120)</example>
+    <param pos="0" name="hw.vendor" value="Sonos"/>
+    <param pos="0" name="hw.product" value="PLAY"/>
+    <param pos="0" name="hw.device" value="Network Audio"/>
+    <param pos="1" name="hw.version"/>
+    <param pos="2" name="hw.model"/>
+    <param pos="0" name="os.product" value="Linux"/>
+  </fingerprint>
+  <fingerprint pattern="^Roku UPnP/\S+ MiniUPnPd/([\d\.]+)$">
+    <description>Roku without a version</description>
+    <example service.version="1.4">Roku UPnP/1.0 MiniUPnPd/1.4</example>
+    <param pos="0" name="hw.vendor" value="Roku"/>
+    <param pos="0" name="hw.product" value="Roku"/>
+    <param pos="0" name="hw.device" value="Media Server"/>
+    <param pos="0" name="service.vendor" value="MiniUPnP Project"/>
+    <param pos="0" name="service.product" value="MiniUPnPd"/>
+    <param pos="1" name="service.version"/>
+  </fingerprint>
+  <fingerprint pattern="(?i)^(RT-\w+) UPnP/\S+ MiniUPnPd/([\d.]+)$">
+    <description>Asus WAP UPnP Server: os.device, and an OS from a capture group</description>
+    <example service.version="1.2" os.product="RT-G32">RT-G32 UPnP/1.0 MiniUPnPd/1.2</example>
+    <param pos="0" name="service.vendor" value="MiniUPnP Project"/>
+    <param pos="0" name="service.product" value="MiniUPnPd"/>
+    <param pos="2" name="service.version"/>
+    <param pos="0" name="os.vendor" value="Asus"/>
+    <param pos="1" name="os.product"/>
+    <param pos="0" name="os.device" value="WAP"/>
+  </fingerprint>
+  <fingerprint pattern="^UPnP/\S+, DLNADOC/\S+, Platinum/(\S+)$">
+    <description>Xbox Media Center UPnP Server: a service alone</description>
+    <example service.version="0.5.1">UPnP/1.0, DLNADOC/1.50, Platinum/0.5.1</example>
+    <param pos="0" name="service.vendor" value="Microsoft"/>
+    <param pos="0" name="service.product" value="XBMC"/>
+    <param pos="1" name="service.version"/>
+  </fingerprint>
+  <fingerprint pattern="(?i)^Ubuntu\/([\d\.]+) UPnP/\S+ MiniUPnPd/(\S+)$">
+    <description>miniupnpd on an Ubuntu variant, its version captured</description>
+    <example os.version="10.04" service.version="1.0">Ubuntu/10.04 UPnP/1.0 miniupnpd/1.0</example>
+    <param pos="0" name="service.vendor" value="MiniUPnP Project"/>
+    <param pos="0" name="service.product" value="MiniUPnPd"/>
+    <param pos="2" name="service.version"/>
+    <param pos="0" name="os.vendor" value="Ubuntu"/>
+    <param pos="0" name="os.product" value="Linux"/>
+    <param pos="1" name="os.version"/>
+  </fingerprint>
+  <fingerprint pattern="(?i)^Ubuntu\/bionic UPnP/\S+ MiniUPnPd/(\S+)$">
+    <description>miniupnpd on an Ubuntu bionic/18.04, its version fixed</description>
+    <example os.version="18.04" service.version="1.4">Ubuntu/bionic UPnP/1.0 MiniUPnPd/1.4</example>
+    <param pos="0" name="service.vendor" value="MiniUPnP Project"/>
+    <param pos="0" name="service.product" value="MiniUPnPd"/>
+    <param pos="1" name="service.version"/>
+    <param pos="0" name="os.vendor" value="Ubuntu"/>
+    <param pos="0" name="os.product" value="Linux"/>
+    <param pos="0" name="os.version" value="18.04"/>
+  </fingerprint>
+  <fingerprint pattern="^Linux/(\S+\-axis[^,]+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$">
+    <description>Axis Network Camera</description>
+    <example os.version="4.9.94-axis5" service.version="1.6.22">Linux/4.9.94-axis5, UPnP/1.0, Portable SDK for UPnP devices/1.6.22</example>
+    <param pos="0" name="hw.vendor" value="AXIS"/>
+    <param pos="0" name="hw.device" value="IP Camera"/>
+    <param pos="0" name="os.vendor" value="AXIS"/>
+    <param pos="0" name="os.device" value="IP Camera"/>
+    <param pos="0" name="os.family" value="Linux"/>
+    <param pos="0" name="os.product" value="Linux"/>
+    <param pos="1" name="os.version"/>
+    <param pos="0" name="service.product" value="libupnp"/>
+    <param pos="2" name="service.version"/>
+  </fingerprint>
+  <fingerprint pattern="^Linux/(\S+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$">
+    <description>Portable SDK for UPnP Server - Linux</description>
+    <example service.version="1.6.17" os.version="2.4.20-46.7asp">Linux/2.4.20-46.7asp, UPnP/1.0, Portable SDK for UPnP devices/1.6.17</example>
+    <example service.version="1.6.22" os.version="4.9.94-axis5">Linux/4.9.94-axis5, UPnP/1.0, Portable SDK for UPnP devices/1.6.22</example>
+    <param pos="0" name="service.vendor" value="libupnp Project"/>
+    <param pos="0" name="service.product" value="libupnp"/>
+    <param pos="2" name="service.version"/>
+    <param pos="0" name="os.vendor" value="Linux"/>
+    <param pos="0" name="os.product" value="Linux"/>
+    <param pos="1" name="os.version"/>
+  </fingerprint>
+</fingerprints>
+"#;
+
 /// A few parsers of uap-core's `regexes.yaml` (Apache-2.0, Google Inc.),
 /// enough for the user agents below, and one ua-parser cannot use.
 pub(crate) const REGEXES_YAML: &str = r#"user_agent_parsers:
@@ -245,6 +348,9 @@ pub(crate) fn repo() -> Repo {
         json!({"kind": "os_name", "value": "macOS", "family": "macos"}),
         json!({"kind": "os_name", "value": "iOS", "family": "ios"}),
         json!({"kind": "vendor", "value": "HP"}),
+        json!({"kind": "vendor", "value": "Sonos"}),
+        json!({"kind": "vendor", "value": "Roku"}),
+        json!({"kind": "vendor", "value": "Axis Communications"}),
         json!({"kind": "product", "value": "cisco:ssh"}),
         json!({"kind": "product", "value": "sun:ssh"}),
         json!({"kind": "product", "value": "google:chrome"}),
@@ -258,11 +364,18 @@ pub(crate) fn repo() -> Repo {
         &[
             json!({"source": "recog", "name": "Apple", "vendor": "Apple"}),
             json!({"source": "recog", "name": "HP", "vendor": "HP"}),
+            json!({"source": "recog", "name": "Sonos", "vendor": "Sonos"}),
+            json!({"source": "recog", "name": "Roku", "vendor": "Roku"}),
+            json!({"source": "recog", "name": "AXIS", "vendor": "Axis Communications"}),
         ],
     );
     let os = |vendor: &str, family: &str, product: &str, os_family: &str, name: &str| {
-        json!({"source": "recog", "os.vendor": vendor, "os.family": family, "os.product": product,
-            "os_family": os_family, "os_name": name})
+        let mut row = json!({"source": "recog", "os.vendor": vendor, "os.family": family,
+            "os.product": product, "os_family": os_family});
+        if !name.is_empty() {
+            row["os_name"] = json!(name);
+        }
+        row
     };
     repo.table(
         "os_map",
@@ -271,6 +384,11 @@ pub(crate) fn repo() -> Repo {
             os("Google", "Linux", "Android", "android", "Android"),
             os("Google", "Linux", "Chrome OS", "chromeos", "ChromeOS"),
             os("Apple", "Mac OS X", "Mac OS X", "macos", "macOS"),
+            os("AXIS", "Linux", "Linux", "linux", ""),
+            json!({"source": "recog", "os.vendor": "Ubuntu", "os.product": "Linux", "os_family": "linux",
+                "os_name": "Ubuntu"}),
+            json!({"source": "recog", "os.vendor": "Linux", "os.product": "Linux", "os_family": "linux"}),
+            json!({"source": "recog", "os.product": "Linux", "os_family": "linux"}),
         ],
     );
     repo.table(
@@ -278,6 +396,10 @@ pub(crate) fn repo() -> Repo {
         &[
             json!({"source": "recog", "name": "Printer", "device_type": "printer"}),
             json!({"source": "recog", "name": "Laptop", "device_type": "workstation"}),
+            json!({"source": "recog", "name": "Network Audio", "device_type": "media"}),
+            json!({"source": "recog", "name": "Media Server", "device_type": "media"}),
+            json!({"source": "recog", "name": "WAP", "device_type": "network"}),
+            json!({"source": "recog", "name": "IP Camera", "device_type": "iot"}),
         ],
     );
     let product = |source: &str, name: &str, product: &str| json!({"source": source, "name": name, "product": product});
@@ -325,6 +447,10 @@ fn samples() -> Vec<Value> {
 }
 
 fn inputs(ssh: &str, dhcp: &str, mdns: &str, regexes: &str) -> Inputs {
+    inputs_with_http(ssh, dhcp, mdns, HTTP_XML, regexes)
+}
+
+fn inputs_with_http(ssh: &str, dhcp: &str, mdns: &str, http: &str, regexes: &str) -> Inputs {
     let files = |pairs: &[(&str, &str)]| -> BTreeMap<String, Vec<u8>> {
         pairs
             .iter()
@@ -334,7 +460,7 @@ fn inputs(ssh: &str, dhcp: &str, mdns: &str, regexes: &str) -> Inputs {
     BTreeMap::from([
         (
             "recog".to_owned(),
-            files(&[(SSH, ssh), (DHCP, dhcp), (MDNS, mdns)]),
+            files(&[(SSH, ssh), (DHCP, dhcp), (MDNS, mdns), (HTTP, http)]),
         ),
         ("uap-core".to_owned(), files(&[("regexes.yaml", regexes)])),
     ])
@@ -576,7 +702,8 @@ fn operating_systems_are_mapped_from_vendor_family_and_product() {
     assert_eq!(tables, ["device_type_map.jsonl", "os_map.jsonl"]);
 
     // A version of Ubuntu is added to the pack's names once, and one the
-    // table has is not added again.
+    // table has is not added again. 18.04 is the fixed version of an
+    // `ssdp.jsonl` rule.
     let versions: Vec<_> = rows(&pack, "normalize.jsonl")
         .into_iter()
         .filter(|row| row["kind"] == "os_version")
@@ -585,6 +712,7 @@ fn operating_systems_are_mapped_from_vendor_family_and_product() {
         versions,
         [
             json!({"kind": "os_version", "value": "24.04", "os_name": "Ubuntu"}),
+            json!({"kind": "os_version", "value": "18.04", "os_name": "Ubuntu"}),
             json!({"kind": "os_version", "value": "20.04", "os_name": "Ubuntu"}),
         ]
     );
@@ -807,4 +935,183 @@ fn families_no_sample_shows_are_refused() {
     no_curl.table("ua_samples", &fewer);
     let error = catalog_error(&no_curl);
     assert!(error.contains(r#"user_agent family "curl""#), "{error}");
+}
+
+#[test]
+fn upnp_http_server_fingerprints_become_ssdp_rules() {
+    let (pack, dropped) = built(&repo(), &default_inputs());
+    let ssdp = by_pattern(&pack, "ssdp.jsonl");
+    // Only the fingerprints whose pattern has `UPnP` are taken, and the
+    // others are not listed as left out either.
+    assert!(!ssdp.contains_key("^Transmission$"));
+    assert!(!ssdp.contains_key(r"^HP-ChaiSOE/1\.0$"));
+    assert!(
+        dropped
+            .iter()
+            .all(|entry| !entry.rule.contains("Transmission") && !entry.rule.contains("ChaiSOE")),
+        "{dropped:#?}"
+    );
+
+    // A vendor and a kind of device, with `os.product` alone.
+    let sonos = &ssdp[r"(?i)^Linux UPnP/1.0 Sonos/([\d\.\-a-z]+) \(ZP(S?\d+)\)$"];
+    assert_eq!(
+        sonos["result"],
+        json!({"device_type": "media", "os_family": "linux", "vendor": "Sonos"})
+    );
+    assert_eq!(sonos["grade"], "medium");
+    assert!(sonos["id"].as_str().unwrap().starts_with("recog-ssdp-"));
+    assert_eq!(
+        ssdp[r"^Roku UPnP/\S+ MiniUPnPd/([\d\.]+)$"]["result"],
+        json!({"device_type": "media", "vendor": "Roku"})
+    );
+    // `os.device` alone gives the kind of device. `os.vendor` alone names
+    // no operating system, and the product it would be read with is taken
+    // from a capture group.
+    let asus = r"(?i)^(RT-\w+) UPnP/\S+ MiniUPnPd/([\d.]+)$";
+    assert_eq!(ssdp[asus]["result"], json!({"device_type": "network"}));
+    assert_eq!(
+        dropped_of(&dropped, &format!("{HTTP} {asus}")),
+        [(
+            Some("os_family"),
+            "os.product is taken from capture group 1, and only fixed values are taken"
+        )]
+    );
+
+    // A service alone gives nothing, since `service.*` is not used.
+    let xbmc = r"^UPnP/\S+, DLNADOC/\S+, Platinum/(\S+)$";
+    assert!(!ssdp.contains_key(xbmc));
+    let [(None, reason)] = dropped_of(&dropped, &format!("{HTTP} {xbmc}"))[..] else {
+        panic!("{dropped:#?}")
+    };
+    assert!(reason.contains("gives no fixed hw.vendor"), "{reason}");
+
+    // A version from a capture group is not taken; a fixed one is.
+    let captured = r"(?i)^Ubuntu\/([\d\.]+) UPnP/\S+ MiniUPnPd/(\S+)$";
+    assert_eq!(
+        ssdp[captured]["result"],
+        json!({"os_family": "linux", "os_name": "Ubuntu"})
+    );
+    assert_eq!(
+        dropped_of(&dropped, &format!("{HTTP} {captured}")),
+        [(
+            Some("os_version"),
+            "os.version is taken from capture group 1, and only fixed values are taken"
+        )]
+    );
+    assert_eq!(
+        ssdp[r"(?i)^Ubuntu\/bionic UPnP/\S+ MiniUPnPd/(\S+)$"]["result"],
+        json!({"os_family": "linux", "os_name": "Ubuntu", "os_version": "18.04"})
+    );
+
+    // The AXIS camera and the Linux UPnP SDK both match the camera's text,
+    // and agree on what they both say.
+    let axis =
+        &ssdp[r"^Linux/(\S+\-axis[^,]+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$"];
+    assert_eq!(
+        axis["result"],
+        json!({"device_type": "iot", "os_family": "linux", "vendor": "Axis Communications"})
+    );
+    let sdk = &ssdp[r"^Linux/(\S+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$"];
+    assert_eq!(sdk["result"], json!({"os_family": "linux"}));
+    let camera = "Linux/4.9.94-axis5, UPnP/1.0, Portable SDK for UPnP devices/1.6.22";
+    for rule in [axis, sdk] {
+        let pattern = regex::Regex::new(rule["pattern"].as_str().unwrap()).unwrap();
+        assert!(pattern.is_match(camera), "{rule}");
+    }
+
+    // Seven of the ten fingerprints are of UPnP devices: one gives nothing.
+    assert_eq!(ssdp.len(), 7);
+}
+
+#[test]
+fn every_example_of_a_upnp_fingerprint_is_checked() {
+    // A fingerprint whose example its pattern does not match is left out.
+    let wrong = HTTP_XML.replace(
+        "<example service.version=\"1.4\">Roku UPnP/1.0 MiniUPnPd/1.4</example>",
+        "<example>Roku UPnP/1.0 SomethingElse/1.4</example>",
+    );
+    let (pack, dropped) = built(
+        &repo(),
+        &inputs_with_http(SSH_XML, DHCP_XML, MDNS_XML, &wrong, REGEXES_YAML),
+    );
+    let roku = r"^Roku UPnP/\S+ MiniUPnPd/([\d\.]+)$";
+    assert!(!by_pattern(&pack, "ssdp.jsonl").contains_key(roku));
+    let [(None, reason)] = dropped_of(&dropped, &format!("{HTTP} {roku}"))[..] else {
+        panic!("{dropped:#?}")
+    };
+    assert!(reason.contains("does not match its example"), "{reason}");
+}
+
+#[test]
+fn a_file_without_upnp_fingerprints_fails_the_build() {
+    let start = HTTP_XML
+        .find("  <fingerprint pattern=\"(?i)^Linux UPnP")
+        .unwrap();
+    let end = HTTP_XML.rfind("</fingerprints>").unwrap();
+    let none = format!("{}{}", &HTTP_XML[..start], &HTTP_XML[end..]);
+    let catalog = repo().load();
+    let error = convert(
+        &catalog,
+        &inputs_with_http(SSH_XML, DHCP_XML, MDNS_XML, &none, REGEXES_YAML),
+    )
+    .unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        r#"recog xml/http_servers.xml has no fingerprint whose pattern has "UPnP""#
+    );
+}
+
+/// Builds the repository, returning the error of the build.
+fn build_error(repo: &Repo, inputs: &Inputs) -> String {
+    let catalog = repo.load();
+    let conversion = convert(&catalog, inputs).unwrap();
+    let error = build(
+        &catalog,
+        conversion,
+        Version::UNTAGGED,
+        Timestamp::from_second(BUILT_AT).unwrap(),
+        None,
+    )
+    .unwrap_err();
+    format!("{error:#}")
+}
+
+#[test]
+fn ssdp_rules_that_match_one_example_must_agree_at_each_grade() {
+    let evidence = json!([{"kind": "document", "url": "https://example.com/upnp"}]);
+    // A hand-written rule that says otherwise at the same grade.
+    let windows = json!({"id": "ssdp-axis-windows", "pattern": "-axis", "result": {"os_family": "windows"},
+        "grade": "medium", "evidence": evidence});
+    let repo = repo();
+    repo.table("ssdp", std::slice::from_ref(&windows));
+    let error = build_error(&repo, &default_inputs());
+    let camera = "Linux/4.9.94-axis5, UPnP/1.0, Portable SDK for UPnP devices/1.6.22";
+    // The example of the camera's fingerprint, and the same text as an
+    // example of the Linux UPnP SDK's, are each checked.
+    for pattern in [
+        r"^Linux/(\S+\-axis[^,]+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$",
+        r"^Linux/(\S+), UPnP/[\d\.]+, Portable SDK for UPnP devices/(\S+)$",
+    ] {
+        let place = format!("sources/recog rule {:?}: ", format!("{HTTP} {pattern}"));
+        let message = format!(
+            "{place}the ssdp.jsonl rules that match its example {camera:?} give `os_family` \"linux\" from recog-ssdp-"
+        );
+        assert!(error.contains(&message), "{message}\n{error}");
+    }
+    assert!(
+        error.contains(r#"and "windows" from ssdp-axis-windows, all at grade medium"#),
+        "{error}"
+    );
+    assert!(error.starts_with("2 problem(s) found"), "{error}");
+
+    // At another grade the two do not meet: the higher one wins.
+    let mut low = windows;
+    low["grade"] = json!("low");
+    repo.table("ssdp", &[low]);
+    let (pack, _) = built(&repo, &default_inputs());
+    assert!(
+        rows(&pack, "ssdp.jsonl")
+            .iter()
+            .any(|row| row["id"] == "ssdp-axis-windows")
+    );
 }

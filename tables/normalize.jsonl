@@ -6,6 +6,8 @@
 {"kind":"os_family","value":"bsd","display":"BSD"}
 {"kind":"os_family","value":"chromeos","display":"ChromeOS"}
 {"kind":"os_family","value":"embedded","display":"Embedded"}
+{"kind":"os_name","value":"Windows XP","family":"windows"}
+{"kind":"os_name","value":"Windows 7","family":"windows"}
 {"kind":"os_name","value":"macOS","family":"macos"}
 {"kind":"os_name","value":"iOS","family":"ios"}
 {"kind":"os_name","value":"Android","family":"android"}
@@ -14,6 +16,7 @@
 {"kind":"os_name","value":"Debian","family":"linux"}
 {"kind":"os_name","value":"Raspbian","family":"linux"}
 {"kind":"os_name","value":"Fedora","family":"linux"}
+{"kind":"os_name","value":"OpenWrt","family":"linux"}
 {"kind":"os_name","value":"FreeBSD","family":"bsd"}
 {"kind":"os_name","value":"NetBSD","family":"bsd"}
 {"kind":"os_name","value":"tvOS","family":"embedded"}
@@ -40,6 +43,7 @@
 {"kind":"vendor","value":"Alps Alpine"}
 {"kind":"vendor","value":"AltoBeam"}
 {"kind":"vendor","value":"Amazon"}
+{"kind":"vendor","value":"American Megatrends"}
 {"kind":"vendor","value":"AMPAK"}
 {"kind":"vendor","value":"Annapurna Labs"}
 {"kind":"vendor","value":"APC"}
@@ -161,6 +165,7 @@
 {"kind":"vendor","value":"Liesheng Electronic"}
 {"kind":"vendor","value":"Linksys"}
 {"kind":"vendor","value":"Lite-On"}
+{"kind":"vendor","value":"Loxone"}
 {"kind":"vendor","value":"MB connect line"}
 {"kind":"vendor","value":"Mellanox"}
 {"kind":"vendor","value":"Mercury"}
@@ -216,11 +221,13 @@
 {"kind":"vendor","value":"Sicon"}
 {"kind":"vendor","value":"Siemens"}
 {"kind":"vendor","value":"Silicon Labs"}
+{"kind":"vendor","value":"Siqura"}
 {"kind":"vendor","value":"Sky UK"}
 {"kind":"vendor","value":"Skyworth"}
 {"kind":"vendor","value":"Sonos"}
 {"kind":"vendor","value":"Sony"}
 {"kind":"vendor","value":"Star-Net"}
+{"kind":"vendor","value":"Steinsvik"}
 {"kind":"vendor","value":"Sundray"}
 {"kind":"vendor","value":"Sunitec"}
 {"kind":"vendor","value":"SuperElectron"}

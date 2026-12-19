@@ -7,7 +7,10 @@
 //!   new order of the lines, new addresses or a new download date alone
 //!   leave the copies, their digests and the date as they are.
 //! - `recog` and `uap-core`: a file the converter reads, or a file with the
-//!   source's license. A new commit that changes neither is not taken.
+//!   source's license. A new commit that changes neither is not taken. Of
+//!   Recog's `xml/http_servers.xml` the converter reads only the
+//!   fingerprints of UPnP devices, so the file changes only when one of
+//!   those is added, changed or removed.
 //!
 //! What is built and written is the candidate: the branch of the open
 //! update pull request, with every commit people added to it, or `main`
@@ -35,7 +38,9 @@ use serde_json::Value;
 
 use crate::{
     catalog::{Catalog, Dropped, Unmapped},
-    convert::{self, fetch_source, fetched_files, ieee, ieee::Registry, license_files},
+    convert::{
+        self, fetch_source, fetched_files, ieee, ieee::Registry, license_files, read_by_build,
+    },
     fetch::is_commit,
     pack::{self, Pack, PackRule, rule_changes, rules_by_id},
     rows::RuleFile,
@@ -343,10 +348,19 @@ fn update_fetched(
     let read = fetched_files(&source.name);
     let licenses = license_files(&source.name);
     let paths: Vec<_> = read.iter().chain(licenses).copied().collect();
-    let at = |described: &Source, version: &str| {
+    // What the build reads of each file, so that a change it does not
+    // read is no change.
+    let at = |described: &Source, version: &str| -> Result<BTreeMap<String, Vec<u8>>> {
         let mut moved = described.clone();
         version.clone_into(&mut moved.version);
-        fetch_source(cache, &moved, &paths)
+        let files = fetch_source(cache, &moved, &paths)?;
+        Ok(files
+            .into_iter()
+            .map(|(path, bytes)| {
+                let read = read_by_build(&source.name, &path, &bytes);
+                (path, read)
+            })
+            .collect())
     };
     let new = at(source, commit)?;
     let old = if *commit == source.version {

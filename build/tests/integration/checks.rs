@@ -125,6 +125,56 @@ fn rows_of_another_form_are_refused() {
     }
 }
 
+/// Service names that would never match what REview compares them with.
+const BAD_SERVICES: [&str; 13] = [
+    "",
+    "_IPP._tcp",
+    "_ipp._TCP",
+    "_ipp._tcp.local",
+    "_ipp._tcp.local.",
+    "_ipp._tcp.",
+    "ipp._tcp",
+    "_ipp",
+    "_ipp._sctp",
+    "__ipp._tcp",
+    "_-ipp._tcp",
+    "_ip--p._tcp",
+    "_123._tcp",
+];
+
+#[test]
+fn service_names_must_have_their_form() {
+    let service = &valid_rows("mdns")[0];
+    let role = &valid_rows("roles")[2];
+    for name in BAD_SERVICES {
+        assert_refused(
+            "mdns",
+            &with(service, "service", Some(json!(name))),
+            &format!("`service` is {name:?}: a service name is `_<name>._tcp` or `_<name>._udp`"),
+        );
+        assert_refused(
+            "roles",
+            &with(role, "any_mdns_service", Some(json!(["_ipp._tcp", name]))),
+            &format!("`any_mdns_service` has {name:?}: a service name is"),
+        );
+    }
+    for name in [
+        "_ipp._tcp",
+        "_pdl-datastream._tcp",
+        "_googlecast._tcp",
+        "_x1._udp",
+        "_a._udp",
+    ] {
+        let repo = Repo::new();
+        repo.table("mdns", &[with(service, "service", Some(json!(name)))]);
+        repo.table(
+            "roles",
+            &[with(role, "any_mdns_service", Some(json!([name])))],
+        );
+        assert_eq!(repo.problems(), [""; 0], "{name}");
+    }
+}
+
 #[test]
 fn values_in_another_json_form_are_refused() {
     for (table, cell, value) in [
@@ -240,6 +290,27 @@ fn hand_written_rules_need_an_id_and_evidence() {
             (
                 json!({"kind": "source_rule", "source": "p0f", "rule": "x"}),
                 "is not in sources/",
+            ),
+            (json!({"kind": "document"}), "missing field `url`"),
+            (
+                json!({"kind": "document", "url": "http://example.com/spec"}),
+                "is not an https address",
+            ),
+            (
+                json!({"kind": "document", "url": "https://example.com/a spec"}),
+                "is not an https address",
+            ),
+            (
+                json!({"kind": "document", "url": "https://"}),
+                "is not an https address",
+            ),
+            (
+                json!({"kind": "document", "url": "https://example.com", "title": "x"}),
+                "unknown field `title`",
+            ),
+            (
+                json!({"kind": "rumor", "url": "https://example.com"}),
+                "unknown variant `rumor`",
             ),
         ] {
             assert_refused(

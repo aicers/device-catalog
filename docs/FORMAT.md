@@ -109,7 +109,7 @@ A DHCP client fingerprint.
 At least one of `service` and `txt_key` is there.
 
 - `id`
-- `service?`: a service name; not empty
+- `service?`: a [service name](#service-names)
 - `txt_key?`: the key of a TXT record; not empty
 - `pattern?`: a regular expression for the value of `txt_key`. There
   exactly when `txt_key` is.
@@ -150,6 +150,15 @@ cell when `product` is there.
 - `pattern`: a regular expression for the SSDP `SERVER` text
 - `result`, `grade`
 
+REview takes every rule whose pattern matches, and for each cell the value
+of the highest grade; a cell given two values at that grade is left empty.
+So the rules that match one text must not give a cell two values at one
+grade. The build checks this on every example a source gives for a rule of
+this file, against every rule of the file, hand-written ones included, and
+fails when it does not hold. The examples are those of the fingerprints
+[`recog`](#recog-dhcp_vendor_classjsonl-mdnsjsonl-sshjsonl-and-ssdpjsonl)
+takes from `xml/http_servers.xml`.
+
 #### `ua_map.jsonl`
 
 What a family that ua-parser gives for a user agent means.
@@ -169,11 +178,20 @@ all that are there must hold. A condition that is a list is not empty.
 - `all_services?`: a list of `{ port, proto }`, all of which the device
   offers; `port` is 1 to 65535, and `proto` is `tcp` or `udp`
 - `any_service?`: a list of the same form, one of which the device offers
-- `any_mdns_service?`: a list of mDNS service names, none of them empty,
-  one of which the device announces
+- `any_mdns_service?`: a list of [service names](#service-names), one of
+  which the device announces
 - `dhcp_server?`: whether the device acts as a DHCP server
 - `dhcp_vendor_class?`: a regular expression for DHCP option 60
 - `grade`
+
+#### Service names
+
+A service name is a DNS-SD service type as REview compares it:
+`_<name>._tcp` or `_<name>._udp`, all in lowercase, without the domain
+(`.local`) or a trailing dot, as in `_ipp._tcp`. `<name>` is lowercase
+letters, digits and hyphens, has at least one letter, and neither starts
+nor ends with a hyphen nor has two in a row (RFC 6335, section 5.1). A name
+of another form would never match, so it is refused.
 
 ### Other files
 
@@ -296,6 +314,13 @@ Rows of the first six are rules, and also say why they hold.
     `sources/`, by the name the source gives it; `rule` is not blank. The
     name of a rule of each source is given under
     [How the sources become rules](#how-the-sources-become-rules).
+  - `{ "kind": "document", "url" }`: a public specification, registry or
+    manufacturer's document, by its address, which starts with `https://`,
+    has at least one character after it, and has no whitespace, as in
+    `https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=ipp`.
+    Only facts are taken from one, such as what a service name or a text
+    means. The tables and values of other fingerprint databases are not
+    evidence.
 
 For example, with the line broken here to fit:
 
@@ -414,9 +439,9 @@ The sources, whose names the packs' readers use and which do not change:
 - `ieee-ra`: the MA-L, MA-M and MA-S lists of
   `https://standards-oui.ieee.org/`, pinned as committed copies. No terms
   of use are stated.
-- `recog`: `xml/dhcp_vendor_class.xml`, `xml/mdns_device-info_txt.xml`
-  and `xml/ssh_banners.xml` of `https://github.com/rapid7/recog`, pinned
-  to a commit. BSD-2-Clause.
+- `recog`: `xml/dhcp_vendor_class.xml`, `xml/mdns_device-info_txt.xml`,
+  `xml/ssh_banners.xml` and `xml/http_servers.xml` of
+  `https://github.com/rapid7/recog`, pinned to a commit. BSD-2-Clause.
 - `uap-core`: `regexes.yaml` of `https://github.com/ua-parser/uap-core`,
   pinned to a commit. Apache-2.0.
 
@@ -475,17 +500,19 @@ Every source:
 - A rule's name is its list and its prefix as IEEE writes them, as in
   `MA-L 286FB9`.
 
-### `recog`: `dhcp_vendor_class.jsonl`, `mdns.jsonl` and `ssh.jsonl`
+### `recog`: `dhcp_vendor_class.jsonl`, `mdns.jsonl`, `ssh.jsonl` and `ssdp.jsonl`
 
 A fingerprint of `xml/dhcp_vendor_class.xml` gives a
 `dhcp_vendor_class.jsonl` rule, one of `xml/mdns_device-info_txt.xml` an
-`mdns.jsonl` rule, and one of `xml/ssh_banners.xml` an `ssh.jsonl` rule.
+`mdns.jsonl` rule, one of `xml/ssh_banners.xml` an `ssh.jsonl` rule, and
+one of `xml/http_servers.xml` taken as below an `ssdp.jsonl` rule.
 
 - A rule's name is the file and the fingerprint's pattern, as in
   `xml/ssh_banners.xml ^OpenSSH_([\w.]+)$`. Its `id` is
-  `recog-dhcp-vendor-class-`, `recog-mdns-` or `recog-ssh-` and the first
-  16 lowercase hexadecimal digits of the SHA-256 of that pattern. Two
-  fingerprints of one file with the same pattern are both left out.
+  `recog-dhcp-vendor-class-`, `recog-mdns-`, `recog-ssh-` or
+  `recog-ssdp-` and the first 16 lowercase hexadecimal digits of the
+  SHA-256 of that pattern. Two fingerprints of one file with the same
+  pattern are both left out.
 - `pattern` is the fingerprint's pattern, with its `flags` before it as
   inline flags: `REG_ICASE` as `(?i)` and `REG_MULTILINE` as `(?m)`. A
   fingerprint with any other flag is left out.
@@ -519,6 +546,27 @@ mDNS:
   the pattern without `<key>=` after its leading `^`. A pattern that does
   not start with `^`, inline flags around it, the key and `=` is left out.
   An example is matched without its `key=` too.
+
+SSDP:
+
+- `xml/http_servers.xml` holds the `Server` texts of HTTP servers. A UPnP
+  device sends the same text as the `SERVER` of its SSDP messages, which
+  has the form `<OS>/<version> UPnP/<version> <product>/<version>`. Only
+  the fingerprints whose `pattern` has `UPnP`, with that case, are taken.
+  The others are not rules of the pack and are not in the dropped list
+  either.
+  A file with none of them to take stops the build.
+- `pattern` is matched against the whole `SERVER` text, as Recog's is
+  against the `Server` text.
+- `service.*` is not taken: it names the UPnP software, not the device. A
+  fingerprint that fixes nothing else gives nothing and is left out.
+- Every example of a taken fingerprint is checked against every rule of
+  `ssdp.jsonl`, as that file's section says.
+- The weekly update counts the file as changed only when a taken
+  fingerprint is added, removed or changed in what the build reads of it:
+  its pattern, flags, params and examples. A change to the other HTTP
+  server fingerprints, to a description, or to the order of the
+  fingerprints changes nothing.
 
 SSH:
 

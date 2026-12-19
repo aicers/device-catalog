@@ -8,5 +8,6 @@ mod packs;
 mod release;
 mod repo;
 mod scripts;
+mod tables;
 mod updates;
 mod workflows;

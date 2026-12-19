@@ -238,6 +238,7 @@ pub fn convert(source: &Source, maps: &Maps) -> Result<Converted> {
         source: SOURCE.to_owned(),
         rules,
         dropped,
+        samples: Vec::new(),
     })
 }
 

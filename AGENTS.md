@@ -713,7 +713,9 @@ Where the crate handles key material or secrets:
 - The pack takes from three public sources under `sources/`: `ieee-ra`
   (the IEEE MA-L, MA-M and MA-S lists, as committed copies under
   `sources/ieee-ra/files/`), `recog` (Rapid7 Recog's DHCP vendor class,
-  mDNS device-info and SSH banner fingerprints) and `uap-core`
+  mDNS device-info and SSH banner fingerprints, and the HTTP server
+  fingerprints of `xml/http_servers.xml` whose pattern has `UPnP`, which
+  become SSDP rules) and `uap-core`
   (ua-parser's `regexes.yaml`), the last two pinned to a commit and
   fetched with `git` at build time into `target/sources`. The names are in
   every pack and its readers use them, so they do not change.
@@ -735,9 +737,11 @@ Where the crate handles key material or secrets:
   (`build/scripts/fetch-latest.sh`), and `device-catalog update` moves a
   source only when what the build reads of it changed: the sorted IEEE
   copy, or a Recog or uap-core file the build reads or the source's
-  license file. A new commit, a new line order, new addresses or a new
-  download date alone change nothing. When an update pull request is open
-  (`build/scripts/find-update-pr.sh`), the updated sources are written
+  license file. Of Recog's `xml/http_servers.xml` the build reads only the
+  UPnP fingerprints, so a change to the other HTTP server fingerprints
+  alone changes nothing. A new commit, a new line order, new addresses or
+  a new download date alone change nothing. When an update pull request
+  is open (`build/scripts/find-update-pr.sh`), the updated sources are written
   into, and built on, the head of its branch with the commits people added
   to it (`--into`); otherwise into the commit of `main` the run started
   from. Whether a source is written is judged against that candidate: one

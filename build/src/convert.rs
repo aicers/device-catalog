@@ -63,6 +63,19 @@ pub fn license_files(source: &str) -> &'static [&'static str] {
     }
 }
 
+/// Returns what the build reads of a fetched file of a source, in a form
+/// in which two versions of the file read the same exactly when the build
+/// takes the same from both. For most files that is the file itself; of
+/// Recog's `xml/http_servers.xml` it is only the fingerprints of UPnP
+/// devices.
+#[must_use]
+pub fn read_by_build(source: &str, path: &str, bytes: &[u8]) -> Vec<u8> {
+    match source {
+        recog::SOURCE => recog::read_by_build(path, bytes),
+        _ => bytes.to_vec(),
+    }
+}
+
 /// Fetches the files each source's converter reads, at its pinned version.
 ///
 /// # Errors

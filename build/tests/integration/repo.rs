@@ -166,7 +166,8 @@ pub(crate) fn valid_rows(table: &str) -> Vec<Value> {
         ],
         "ssdp" => vec![
             json!({"id": "ssdp-1", "pattern": "^Linux", "result": linux, "grade": "medium",
-                "evidence": [{"kind": "source_rule", "source": "sample", "rule": "linux upnp"}]}),
+                "evidence": [{"kind": "source_rule", "source": "sample", "rule": "linux upnp"},
+                    {"kind": "document", "url": "https://example.com/upnp/device-architecture.pdf"}]}),
         ],
         "mdns" => vec![
             json!({"id": "mdns-1", "service": "_airplay._tcp", "result": {"device_type": "media"}, "grade": "low", "evidence": evidence()}),
@@ -174,9 +175,10 @@ pub(crate) fn valid_rows(table: &str) -> Vec<Value> {
         ],
         "roles" => vec![
             json!({"id": "role-1", "role": "domain_controller", "all_services": [{"port": 389, "proto": "tcp"}],
-                "any_service": [{"port": 88, "proto": "tcp"}, {"port": 88, "proto": "udp"}], "grade": "high", "evidence": evidence()}),
+                "any_service": [{"port": 88, "proto": "tcp"}, {"port": 88, "proto": "udp"}], "grade": "high",
+                "evidence": [{"kind": "document", "url": "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=kerberos"}]}),
             json!({"id": "role-2", "role": "dhcp_server", "dhcp_server": true, "grade": "high", "evidence": evidence()}),
-            json!({"id": "role-3", "role": "printer", "any_mdns_service": ["_ipp._tcp"], "grade": "high", "evidence": evidence()}),
+            json!({"id": "role-3", "role": "printer", "any_mdns_service": ["_ipp._tcp", "_pdl-datastream._tcp", "_x1._udp"], "grade": "high", "evidence": evidence()}),
             json!({"id": "role-4", "role": "iot_candidate", "dhcp_vendor_class": "^udhcp", "grade": "low", "evidence": evidence()}),
         ],
         "ua_map" => vec![
@@ -203,6 +205,7 @@ pub(crate) fn converted(rules: &[(RuleFile, Value)]) -> Vec<Converted> {
         source: "sample".to_owned(),
         rules,
         dropped: Vec::new(),
+        samples: Vec::new(),
     }]
 }
 

@@ -169,6 +169,7 @@ pub(crate) fn convert(
             source: SOURCE.to_owned(),
             rules: Vec::new(),
             dropped,
+            samples: Vec::new(),
         },
         regexes,
     ))
