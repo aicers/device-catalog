@@ -1,0 +1,25 @@
+{"source":"recog","name":"Audio Encoder","device_type":"media"}
+{"source":"recog","name":"Desktop","device_type":"workstation"}
+{"source":"recog","name":"Firewall","device_type":"network"}
+{"source":"recog","name":"IP Camera","device_type":"iot"}
+{"source":"recog","name":"Laptop","device_type":"workstation"}
+{"source":"recog","name":"Lights Out Management","device_type":"server"}
+{"source":"recog","name":"Media Player","device_type":"media"}
+{"source":"recog","name":"Media Server","device_type":"media"}
+{"source":"recog","name":"Mobile Phone","device_type":"mobile"}
+{"source":"recog","name":"NAS","device_type":"server"}
+{"source":"recog","name":"Network","device_type":"network"}
+{"source":"recog","name":"Network Management Device","device_type":"network"}
+{"source":"recog","name":"Printer","device_type":"printer"}
+{"source":"recog","name":"Router","device_type":"network"}
+{"source":"recog","name":"Smart TV","device_type":"media"}
+{"source":"recog","name":"Switch","device_type":"network"}
+{"source":"recog","name":"Tablet","device_type":"mobile"}
+{"source":"recog","name":"Telecom","device_type":"voip"}
+{"source":"recog","name":"Thin Client","device_type":"workstation"}
+{"source":"recog","name":"VPN","device_type":"network"}
+{"source":"recog","name":"Video Conferencing","device_type":"voip"}
+{"source":"recog","name":"Video Encoder","device_type":"media"}
+{"source":"recog","name":"VoIP","device_type":"voip"}
+{"source":"recog","name":"WAP","device_type":"network"}
+{"source":"recog","name":"Wireless Controller","device_type":"network"}

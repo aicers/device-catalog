@@ -708,6 +708,76 @@ Where the crate handles key material or secrets:
   (`DEVICE_CATALOG_SIGNING_KEY`), and a test checks this. Never put the
   key, or anything derived from it, in a file, a log or an issue.
 
+## Sources and their weekly update
+
+- The pack takes from three public sources under `sources/`: `ieee-ra`
+  (the IEEE MA-L, MA-M and MA-S lists, as committed copies under
+  `sources/ieee-ra/files/`), `recog` (Rapid7 Recog's DHCP vendor class,
+  mDNS device-info and SSH banner fingerprints) and `uap-core`
+  (ua-parser's `regexes.yaml`), the last two pinned to a commit and
+  fetched with `git` at build time into `target/sources`. The names are in
+  every pack and its readers use them, so they do not change.
+  `docs/FORMAT.md` says what is taken from each and how it becomes rules.
+- A name a source writes reaches the pack only through a mapping table:
+  `tables/vendor_map.jsonl` (company names of `ieee-ra` and `recog`),
+  `tables/os_map.jsonl` and `tables/device_type_map.jsonl` (Recog's OS and
+  device params) and `tables/products.jsonl` (product names). An unmapped
+  name is left out and listed in `dist/dropped.jsonl`. A table that maps
+  to a name not in `tables/normalize.jsonl` stops the build. A new table
+  goes in the list `build/src/catalog.rs` checks and in `docs/FORMAT.md`;
+  a file whose name starts with a dot is never read, so it cannot be one.
+- `tables/ua_samples.jsonl` holds user agents with the families ua-parser
+  gives them. Every family `tables/ua_map.jsonl` and a `uap-core` row of
+  `tables/products.jsonl` name must be one a sample shows, and the build
+  checks each sample against the pinned uap-core.
+- `update-sources.yml` runs every Monday and by hand. It fetches the
+  latest IEEE lists and the latest commit of `recog` and `uap-core`
+  (`build/scripts/fetch-latest.sh`), and `device-catalog update` moves a
+  source only when what the build reads of it changed: the sorted IEEE
+  copy, or a Recog or uap-core file the build reads or the source's
+  license file. A new commit, a new line order, new addresses or a new
+  download date alone change nothing. When an update pull request is open
+  (`build/scripts/find-update-pr.sh`), the updated sources are written
+  into, and built on, the head of its branch with the commits people added
+  to it (`--into`); otherwise into the commit of `main` the run started
+  from. Whether a source is written is judged against that candidate: one
+  whose files the build reads are already those of the latest version
+  keeps its pin or its IEEE copies and date, and one whose latest version
+  reads as `main`'s goes back to `main`'s. It builds a pack from the
+  sources of `main` and one from that candidate, and fails, opening and
+  changing no pull request, when a source cannot be fetched, a list is not
+  whole or shrinks under 90% of its copy, or a build fails.
+- `build/scripts/propose-update.sh` then opens a pull request titled
+  `chore(sources): update the pinned public sources` from a new branch
+  `source-updates/<run id>`, made from the commit of `main` the update was
+  built on even when `main` has moved since, or, when one it opened is
+  still open, commits
+  on top of that branch, never force-pushing, so commits people added to
+  it stay, and replaces its body. It changes nothing, and fails, when the
+  open update pull request or the head of its branch is no longer the one
+  the update was built on; the next run builds it again. These branches
+  are the one other exception to the branch names above, and need no
+  issue. The body
+  summarizes each source's old and new version, the rules added, changed
+  and removed, the parsers of `ua/regexes.json` added, changed and
+  removed, the names newly left unmapped and the prefixes that lost or
+  changed their vendor, compared with the pack of `main`'s sources, not
+  with the highest release. Names from the sources appear only in code
+  blocks.
+- The job uses the default `GITHUB_TOKEN`. Its first job only reads the
+  open pull requests, and only its last job may write (`contents`,
+  `pull-requests`); no other secret and no environment
+  belong to it. A pull request opened, or a push made, with that token
+  starts no workflow run, so the body tells the reviewer to close and
+  reopen it before reviewing, which runs `CI Gate`, `Markdown` and
+  `Validate PR title`, to do so again each time the job updates it, and
+  that an approval given before then did not see the new changes. The job
+  never starts CI itself: `pr-title.yml` has no `workflow_dispatch`, and
+  dispatching would need `actions: write`.
+- When a license file of a source changed, the summary says so: check
+  that source's `NOTICE` and `LICENSE` by hand, and fix them on the pull
+  request's branch. A person merges.
+
 ## Validation
 
 - CI runs four jobs. `CI Gate` fails unless every other job passed or was
@@ -720,7 +790,9 @@ Where the crate handles key material or secrets:
   arguments, locally before pushing a change to a Markdown file.
 - `Rust` runs these. `rust-toolchain.toml` pins the toolchain. Formatting
   alone takes the nightly one that `ci.yml` pins as `FMT_TOOLCHAIN`,
-  because a stable `rustfmt` ignores `group_imports`.
+  because a stable `rustfmt` ignores `group_imports`. The tests need
+  `git` and `jq`, and reach no network: the fetched sources they build
+  come from local repositories they make.
 
   ```sh
   cargo +nightly-2026-12-01 fmt -- --check \
@@ -731,11 +803,12 @@ Where the crate handles key material or secrets:
   ```
 
 - `Pack` checks the tables and sources, then makes the same untagged
-  build twice and compares the bytes. CI also finds the highest release
-  and passes its pack as `--previous <pack>`, which `changes.json` needs
-  for its comparison. `build` does not look for a release itself: without
-  `--previous`, as below, it skips the comparison and lists every rule as
-  added.
+  build twice and compares the bytes. The build fetches `recog` and
+  `uap-core` at their pinned commits from GitHub, so it needs the
+  network. CI also finds the highest release and passes its pack as
+  `--previous <pack>`, which `changes.json` needs for its comparison.
+  `build` does not look for a release itself: without `--previous`, as
+  below, it skips the comparison and lists every rule as added.
 
   ```sh
   cargo run --locked -- check

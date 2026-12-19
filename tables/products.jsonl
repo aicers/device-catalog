@@ -1,0 +1,45 @@
+{"source":"recog","name":"ARRIS:ARRIS","product":"arris:ssh"}
+{"source":"recog","name":"Adtran:NetVanta","product":"adtran:netvanta"}
+{"source":"recog","name":"Allegro Software:RomSShell","product":"allegro:romsshell"}
+{"source":"recog","name":"Attachmate:Reflection","product":"attachmate:reflection"}
+{"source":"recog","name":"Attachmate:Reflection for Secure IT","product":"attachmate:reflection_for_secure_it"}
+{"source":"recog","name":"Bitvise:WinSSHD","product":"bitvise:winsshd"}
+{"source":"recog","name":"Cisco:SSH","product":"cisco:ssh"}
+{"source":"recog","name":"Dropbear SSH Project:Dropbear SSH","product":"dropbear_ssh_project:dropbear_ssh"}
+{"source":"recog","name":"FreSSH","product":"fressh:fressh"}
+{"source":"recog","name":"GlobalScape:Secure FTP Server","product":"globalscape:secure_ftp_server"}
+{"source":"recog","name":"H3C:SSH","product":"h3c:ssh"}
+{"source":"recog","name":"HP:SSH Server","product":"hp:ssh_server"}
+{"source":"recog","name":"HP:VMS SFTP Server","product":"hp:vms_sftp_server"}
+{"source":"recog","name":"HP:iLO","product":"hp:integrated_lights-out"}
+{"source":"recog","name":"Huawei:VRP","product":"huawei:vrp"}
+{"source":"recog","name":"Ipswitch:WS_FTP","product":"ipswitch:ws_ftp"}
+{"source":"recog","name":"Juniper:NetScreen","product":"juniper:netscreen"}
+{"source":"recog","name":"LANCOM Systems:SSH","product":"lancom:ssh"}
+{"source":"recog","name":"Mocana:Embedded SSH Server","product":"mocana:embedded_ssh_server"}
+{"source":"recog","name":"OpenBSD:OpenSSH","product":"openbsd:openssh"}
+{"source":"recog","name":"Paramiko:Paramiko","product":"paramiko:paramiko"}
+{"source":"recog","name":"Pragma Systems:FortressSSH Server","product":"pragma_systems:fortressssh_server"}
+{"source":"recog","name":"Process Software:MultiNet","product":"process_software:multinet"}
+{"source":"recog","name":"Progress:MOVEit Transfer","product":"progress:moveit_transfer"}
+{"source":"recog","name":"Rhino Software:Serv-U","product":"rhinosoft:serv-u"}
+{"source":"recog","name":"Ruijie:SSH","product":"ruijie:ssh"}
+{"source":"recog","name":"SSH Communications Security:SSH Tectia Server","product":"ssh:tectia_server"}
+{"source":"recog","name":"Standard Networks:MOVEit DMZ","product":"ipswitch:moveit_dmz"}
+{"source":"recog","name":"Sun:SSH","product":"sun:ssh"}
+{"source":"recog","name":"VanDyke Software:VShell","product":"vandyke:vshell"}
+{"source":"recog","name":"WeOnlyDo:WeOnlyDo SSH Server","product":"weonlydo:ssh_server"}
+{"source":"recog","name":"Xlight:FTP Server","product":"xlight:ftp_server"}
+{"source":"recog","name":"libssh:libssh","product":"libssh:libssh"}
+{"source":"uap-core","name":"Chrome","product":"google:chrome"}
+{"source":"uap-core","name":"Chrome Mobile","product":"google:chrome"}
+{"source":"uap-core","name":"Chrome Mobile iOS","product":"google:chrome"}
+{"source":"uap-core","name":"Edge","product":"microsoft:edge"}
+{"source":"uap-core","name":"Edge Mobile","product":"microsoft:edge"}
+{"source":"uap-core","name":"Firefox","product":"mozilla:firefox"}
+{"source":"uap-core","name":"Firefox Mobile","product":"mozilla:firefox"}
+{"source":"uap-core","name":"Firefox iOS","product":"mozilla:firefox"}
+{"source":"uap-core","name":"Mobile Safari","product":"apple:safari"}
+{"source":"uap-core","name":"Safari","product":"apple:safari"}
+{"source":"uap-core","name":"Wget","product":"gnu:wget"}
+{"source":"uap-core","name":"curl","product":"haxx:curl"}

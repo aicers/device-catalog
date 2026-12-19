@@ -1,0 +1,501 @@
+{"source":"ieee-ra","name":"2Wire Inc","vendor":"2Wire"}
+{"source":"ieee-ra","name":"3COM","vendor":"3Com"}
+{"source":"ieee-ra","name":"3COM EUROPE LTD","vendor":"3Com"}
+{"source":"ieee-ra","name":"3Com Ltd","vendor":"3Com"}
+{"source":"ieee-ra","name":"ABB","vendor":"ABB"}
+{"source":"ieee-ra","name":"ABB AG","vendor":"ABB"}
+{"source":"ieee-ra","name":"ABB Ltd","vendor":"ABB"}
+{"source":"ieee-ra","name":"ABB Oy","vendor":"ABB"}
+{"source":"ieee-ra","name":"ACCTON TECHNOLOGY CORP.","vendor":"Accton"}
+{"source":"ieee-ra","name":"ACCTON TECHNOLOGY CORPORATION","vendor":"Accton"}
+{"source":"ieee-ra","name":"ADB Broadband Italia","vendor":"ADB"}
+{"source":"ieee-ra","name":"ALCATEL-LUCENT","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"ALPSALPINE CO,.LTD","vendor":"Alps Alpine"}
+{"source":"ieee-ra","name":"ALPSALPINE CO.,LTD.","vendor":"Alps Alpine"}
+{"source":"ieee-ra","name":"AMERICAN POWER CONVERSION CORP","vendor":"APC"}
+{"source":"ieee-ra","name":"AMPAK Technology Inc.","vendor":"AMPAK"}
+{"source":"ieee-ra","name":"AMPAK Technology, Inc.","vendor":"AMPAK"}
+{"source":"ieee-ra","name":"AMPAK Technology,Inc.","vendor":"AMPAK"}
+{"source":"ieee-ra","name":"APC by Schneider Electric","vendor":"APC"}
+{"source":"ieee-ra","name":"ASKEY COMPUTER CORP","vendor":"Askey"}
+{"source":"ieee-ra","name":"ASUSTek COMPUTER INC.","vendor":"ASUS"}
+{"source":"ieee-ra","name":"AVM Audiovisuelles Marketing und Computersysteme GmbH","vendor":"AVM"}
+{"source":"ieee-ra","name":"AVM GmbH","vendor":"AVM"}
+{"source":"ieee-ra","name":"Abbott Diagnostics Technologies AS","vendor":"Abbott"}
+{"source":"ieee-ra","name":"Accton Technology Co., Ltd.","vendor":"Accton"}
+{"source":"ieee-ra","name":"Accton Technology Corp","vendor":"Accton"}
+{"source":"ieee-ra","name":"Accton Technology Corporation","vendor":"Accton"}
+{"source":"ieee-ra","name":"Accton Technology Corporation USA","vendor":"Accton"}
+{"source":"ieee-ra","name":"Actiontec Electronics Inc.","vendor":"Actiontec"}
+{"source":"ieee-ra","name":"Actiontec Electronics, Inc","vendor":"Actiontec"}
+{"source":"ieee-ra","name":"Adtran Inc","vendor":"Adtran"}
+{"source":"ieee-ra","name":"Alcatel Lucent","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"Alcatel-Lucent","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"Alcatel-Lucent Enterprise","vendor":"Alcatel-Lucent Enterprise"}
+{"source":"ieee-ra","name":"Alcatel-Lucent IPD","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"Alcatel-Lucent Shanghai Bell Co., Ltd","vendor":"Alcatel-Lucent"}
+{"source":"ieee-ra","name":"AltoBeam Inc.","vendor":"AltoBeam"}
+{"source":"ieee-ra","name":"AltoBeam(Xiamen)Technology Co., Ltd.","vendor":"AltoBeam"}
+{"source":"ieee-ra","name":"Amazon Technologies Inc.","vendor":"Amazon"}
+{"source":"ieee-ra","name":"Annapurna Labs","vendor":"Annapurna Labs"}
+{"source":"ieee-ra","name":"Annapurna labs","vendor":"Annapurna Labs"}
+{"source":"ieee-ra","name":"Aplex Technology Inc.","vendor":"Aplex Technology"}
+{"source":"ieee-ra","name":"Apple, Inc.","vendor":"Apple"}
+{"source":"ieee-ra","name":"Arcadyan Corporation","vendor":"Arcadyan"}
+{"source":"ieee-ra","name":"Arista Network, Inc.","vendor":"Arista Networks"}
+{"source":"ieee-ra","name":"Arista Networks","vendor":"Arista Networks"}
+{"source":"ieee-ra","name":"Arista Networks, Inc.","vendor":"Arista Networks"}
+{"source":"ieee-ra","name":"Avaya Inc","vendor":"Avaya"}
+{"source":"ieee-ra","name":"Avaya LLC","vendor":"Avaya"}
+{"source":"ieee-ra","name":"Axis Communications AB","vendor":"Axis Communications"}
+{"source":"ieee-ra","name":"AzureWave Technology Inc.","vendor":"AzureWave"}
+{"source":"ieee-ra","name":"BRS Sistemas Eletrônicos","vendor":"BRS Sistemas Eletrônicos"}
+{"source":"ieee-ra","name":"BUFFALO.INC","vendor":"Buffalo"}
+{"source":"ieee-ra","name":"Beijing Xiaomi Electronics Co., Ltd.","vendor":"Xiaomi"}
+{"source":"ieee-ra","name":"Beijing Xiaomi Electronics Co.,Ltd","vendor":"Xiaomi"}
+{"source":"ieee-ra","name":"Beijing Xiaomi Mobile Software Co., Ltd","vendor":"Xiaomi"}
+{"source":"ieee-ra","name":"Belkin International Inc.","vendor":"Belkin"}
+{"source":"ieee-ra","name":"BlackBerry RTS","vendor":"BlackBerry"}
+{"source":"ieee-ra","name":"Bose Corporation","vendor":"Bose"}
+{"source":"ieee-ra","name":"Bouffalo Lab (Nanjing) Co., Ltd.","vendor":"Bouffalo Lab"}
+{"source":"ieee-ra","name":"Breas Medical AB","vendor":"Breas Medical"}
+{"source":"ieee-ra","name":"BrightSign LLC","vendor":"BrightSign"}
+{"source":"ieee-ra","name":"Broadcom","vendor":"Broadcom"}
+{"source":"ieee-ra","name":"Broadcom Corporation","vendor":"Broadcom"}
+{"source":"ieee-ra","name":"Broadcom Inc.","vendor":"Broadcom"}
+{"source":"ieee-ra","name":"Broadcom Limited","vendor":"Broadcom"}
+{"source":"ieee-ra","name":"Brocade Communications Systems LLC","vendor":"Brocade"}
+{"source":"ieee-ra","name":"CANON INC.","vendor":"Canon"}
+{"source":"ieee-ra","name":"CHINA DRAGON TECHNOLOGY LIMITED","vendor":"China Dragon Technology"}
+{"source":"ieee-ra","name":"CHIPSEA TECHNOLOGIES (SHENZHEN) CORP.","vendor":"Chipsea"}
+{"source":"ieee-ra","name":"CHONGQING FUGUI ELECTRONICS CO.,LTD.","vendor":"Fugui Electronics"}
+{"source":"ieee-ra","name":"CIG SHANGHAI CO LTD","vendor":"CIG Shanghai"}
+{"source":"ieee-ra","name":"CLOUD NETWORK TECHNOLOGY SINGAPORE PTE. LTD.","vendor":"Cloud Network Technology Singapore"}
+{"source":"ieee-ra","name":"COMPAL INFORMATION (KUNSHAN) CO., LTD.","vendor":"Compal"}
+{"source":"ieee-ra","name":"COMPAL INFORMATION(KUNSHAN)CO.,LTD.","vendor":"Compal"}
+{"source":"ieee-ra","name":"CRDE","vendor":"CRDE"}
+{"source":"ieee-ra","name":"Calix Inc.","vendor":"Calix"}
+{"source":"ieee-ra","name":"Cambium Networks Limited","vendor":"Cambium Networks"}
+{"source":"ieee-ra","name":"China Dragon Technology Limited","vendor":"China Dragon Technology"}
+{"source":"ieee-ra","name":"China Mobile (Hangzhou) Information Technology Co., Ltd","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile (Hangzhou) Information Technology Co., Ltd.","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile (Hangzhou) Information Technology Co.,Ltd.","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile Group Device Co.,Ltd.","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile IOT Company Limited","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile Iot Limited company","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"China Mobile(Hangzhou) Information Technology Co.,Ltd.","vendor":"China Mobile"}
+{"source":"ieee-ra","name":"Chipsea Technologies (Shenzhen) Corp.","vendor":"Chipsea"}
+{"source":"ieee-ra","name":"Chipsea Technologies (Shenzhen) Crop.","vendor":"Chipsea"}
+{"source":"ieee-ra","name":"Chipsea Technologies(Shenzhen) Corp.","vendor":"Chipsea"}
+{"source":"ieee-ra","name":"Ciena Corporation","vendor":"Ciena"}
+{"source":"ieee-ra","name":"Cisco Meraki","vendor":"Cisco"}
+{"source":"ieee-ra","name":"Cisco SPVTG","vendor":"Cisco"}
+{"source":"ieee-ra","name":"Cisco Systems Inc","vendor":"Cisco"}
+{"source":"ieee-ra","name":"Cisco Systems, Inc","vendor":"Cisco"}
+{"source":"ieee-ra","name":"Cisco-Linksys, LLC","vendor":"Linksys"}
+{"source":"ieee-ra","name":"CommScope Inc","vendor":"CommScope"}
+{"source":"ieee-ra","name":"Commscope","vendor":"CommScope"}
+{"source":"ieee-ra","name":"Commscope, Inc","vendor":"CommScope"}
+{"source":"ieee-ra","name":"Compal Broadband Networks, Inc.","vendor":"Compal"}
+{"source":"ieee-ra","name":"Compal Electronics INC.","vendor":"Compal"}
+{"source":"ieee-ra","name":"D-Link Corporation","vendor":"D-Link"}
+{"source":"ieee-ra","name":"D-Link International","vendor":"D-Link"}
+{"source":"ieee-ra","name":"DAVE SRL","vendor":"DAVE"}
+{"source":"ieee-ra","name":"DEUTA Werke GmbH","vendor":"DEUTA-WERKE"}
+{"source":"ieee-ra","name":"DEUTA-WERKE GmbH","vendor":"DEUTA-WERKE"}
+{"source":"ieee-ra","name":"DORLET SAU","vendor":"Dorlet"}
+{"source":"ieee-ra","name":"Dell","vendor":"Dell"}
+{"source":"ieee-ra","name":"Dell EMC","vendor":"Dell"}
+{"source":"ieee-ra","name":"Dell Inc.","vendor":"Dell"}
+{"source":"ieee-ra","name":"Digium","vendor":"Digium"}
+{"source":"ieee-ra","name":"Dongguan Liesheng Electronic Co., Ltd.","vendor":"Liesheng Electronic"}
+{"source":"ieee-ra","name":"Dongguan Liesheng Electronic Co.Ltd","vendor":"Liesheng Electronic"}
+{"source":"ieee-ra","name":"DrayTek Corp.","vendor":"DrayTek"}
+{"source":"ieee-ra","name":"EA Elektro-Automatik GmbH","vendor":"EA Elektro-Automatik"}
+{"source":"ieee-ra","name":"EA Elektroautomatik GmbH & Co. KG","vendor":"EA Elektro-Automatik"}
+{"source":"ieee-ra","name":"ELITEGROUP COMPUTER SYSTEMS CO.,LTD.","vendor":"ECS"}
+{"source":"ieee-ra","name":"EM Microelectronic","vendor":"EM Microelectronic"}
+{"source":"ieee-ra","name":"Earda Technologies co Ltd","vendor":"Earda"}
+{"source":"ieee-ra","name":"EdgeCore Networks","vendor":"Edgecore Networks"}
+{"source":"ieee-ra","name":"Edgecore Americas Networking Corporation","vendor":"Edgecore Networks"}
+{"source":"ieee-ra","name":"Edgecore Networks Corporation","vendor":"Edgecore Networks"}
+{"source":"ieee-ra","name":"EliteGroup Computer Systems Co., LTD","vendor":"ECS"}
+{"source":"ieee-ra","name":"Elitegroup Computer Systems Co.,Ltd.","vendor":"ECS"}
+{"source":"ieee-ra","name":"Ericsson","vendor":"Ericsson"}
+{"source":"ieee-ra","name":"Ericsson AB","vendor":"Ericsson"}
+{"source":"ieee-ra","name":"Espressif Inc.","vendor":"Espressif"}
+{"source":"ieee-ra","name":"Espressif Systems (Singapore) Pte. Ltd","vendor":"Espressif"}
+{"source":"ieee-ra","name":"Extreme Networks, Inc.","vendor":"Extreme Networks"}
+{"source":"ieee-ra","name":"FLEXTRONICS","vendor":"Flex"}
+{"source":"ieee-ra","name":"FLEXTRONICS MANUFACTURING(ZHUHAI)CO.,LTD.","vendor":"Flex"}
+{"source":"ieee-ra","name":"FN-LINK TECHNOLOGY LIMITED","vendor":"FN-Link"}
+{"source":"ieee-ra","name":"FN-LINK TECHNOLOGY Ltd.","vendor":"FN-Link"}
+{"source":"ieee-ra","name":"FREEBOX SAS","vendor":"Freebox"}
+{"source":"ieee-ra","name":"FRITZ! Technology GmbH","vendor":"AVM"}
+{"source":"ieee-ra","name":"FUJIAN STAR-NET COMMUNICATION CO.,LTD","vendor":"Star-Net"}
+{"source":"ieee-ra","name":"FUJITSU LIMITED","vendor":"Fujitsu"}
+{"source":"ieee-ra","name":"Fiberhome Telecommunication Technologies Co.,LTD","vendor":"Fiberhome"}
+{"source":"ieee-ra","name":"Flextronics International","vendor":"Flex"}
+{"source":"ieee-ra","name":"Flextronics International GmbH & Co. Nfg. KG","vendor":"Flex"}
+{"source":"ieee-ra","name":"Flextronics International Kft","vendor":"Flex"}
+{"source":"ieee-ra","name":"Flextronics Tech.(Ind) Pvt Ltd","vendor":"Flex"}
+{"source":"ieee-ra","name":"Flextronics Technologies India Private Limited","vendor":"Flex"}
+{"source":"ieee-ra","name":"Fortinet, Inc.","vendor":"Fortinet"}
+{"source":"ieee-ra","name":"Fujitsu Limited","vendor":"Fujitsu"}
+{"source":"ieee-ra","name":"Fujitsu Technology Solutions GmbH","vendor":"Fujitsu"}
+{"source":"ieee-ra","name":"Funshion Online Technologies Co.,Ltd","vendor":"Funshion"}
+{"source":"ieee-ra","name":"GD Midea Air-Conditioning Equipment Co.,Ltd.","vendor":"Midea"}
+{"source":"ieee-ra","name":"GIGA-BYTE TECHNOLOGY CO. , Ltd.","vendor":"Gigabyte"}
+{"source":"ieee-ra","name":"GIGA-BYTE TECHNOLOGY CO., LTD.","vendor":"Gigabyte"}
+{"source":"ieee-ra","name":"GIGA-BYTE TECHNOLOGY CO.,LTD.","vendor":"Gigabyte"}
+{"source":"ieee-ra","name":"GSD VIET NAM TECHNOLOGY COMPANY LIMITED","vendor":"GSD Viet Nam Technology"}
+{"source":"ieee-ra","name":"GUANGDONG OPPO MOBILE TELECOMMUNICATIONS CORP.,LTD","vendor":"OPPO"}
+{"source":"ieee-ra","name":"Gallagher Group Limited","vendor":"Gallagher"}
+{"source":"ieee-ra","name":"Garmin International","vendor":"Garmin"}
+{"source":"ieee-ra","name":"Gemtek Technology Co., Ltd.","vendor":"Gemtek"}
+{"source":"ieee-ra","name":"Giga-Byte Technology Co., Ltd.","vendor":"Gigabyte"}
+{"source":"ieee-ra","name":"Gogo BA","vendor":"Gogo Business Aviation"}
+{"source":"ieee-ra","name":"Gogo Business Aviation","vendor":"Gogo Business Aviation"}
+{"source":"ieee-ra","name":"Google, Inc.","vendor":"Google"}
+{"source":"ieee-ra","name":"Grossenbacher Systeme AG","vendor":"Grossenbacher Systeme"}
+{"source":"ieee-ra","name":"Guan Show Technologe Co., Ltd.","vendor":"Guan Show"}
+{"source":"ieee-ra","name":"Guangzhou Shiyuan Electronic Technology Company Limited","vendor":"CVTE"}
+{"source":"ieee-ra","name":"Guangzhou Shiyuan Electronics Co., Ltd.","vendor":"CVTE"}
+{"source":"ieee-ra","name":"HEITEC AG","vendor":"HEITEC"}
+{"source":"ieee-ra","name":"HISENSE VISUAL TECHNOLOGY CO.,LTD","vendor":"Hisense"}
+{"source":"ieee-ra","name":"HMD Global Oy","vendor":"HMD Global"}
+{"source":"ieee-ra","name":"HP Inc.","vendor":"HP"}
+{"source":"ieee-ra","name":"HTC Corporation","vendor":"HTC"}
+{"source":"ieee-ra","name":"HUAQIN TECHNOLOGY CO., LTD","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"HUAWEI TECHNOLOGIES CO.,LTD","vendor":"Huawei"}
+{"source":"ieee-ra","name":"HUMAX Co., Ltd.","vendor":"HUMAX"}
+{"source":"ieee-ra","name":"HUMAX NETWORKS","vendor":"HUMAX"}
+{"source":"ieee-ra","name":"HUNAN FN-LINK TECHNOLOGY LIMITED","vendor":"FN-Link"}
+{"source":"ieee-ra","name":"Hangzhou Ezviz Software Co.,Ltd.","vendor":"EZVIZ"}
+{"source":"ieee-ra","name":"Hangzhou H3C Technologies Co., Limited","vendor":"H3C"}
+{"source":"ieee-ra","name":"Hangzhou Hikvision Digital Technology Co.,Ltd.","vendor":"Hikvision"}
+{"source":"ieee-ra","name":"Hewlett Packard","vendor":"HP"}
+{"source":"ieee-ra","name":"Hewlett Packard Enterprise","vendor":"Hewlett Packard Enterprise"}
+{"source":"ieee-ra","name":"Hisense Broadband Multimedia Technology Co.,Ltd.","vendor":"Hisense"}
+{"source":"ieee-ra","name":"Hisense Electric Co.,Ltd","vendor":"Hisense"}
+{"source":"ieee-ra","name":"Hisense broadband multimedia technology Co.,Ltd","vendor":"Hisense"}
+{"source":"ieee-ra","name":"Hitron Technologies. Inc","vendor":"Hitron"}
+{"source":"ieee-ra","name":"Hon Hai Precision IND.CO.,LTD","vendor":"Foxconn"}
+{"source":"ieee-ra","name":"Hon Hai Precision Ind. CO.,Ltd.","vendor":"Foxconn"}
+{"source":"ieee-ra","name":"Hon Hai Precision Ind. Co.,Ltd.","vendor":"Foxconn"}
+{"source":"ieee-ra","name":"Hon Hai Precision Industry Co., Ltd.","vendor":"Foxconn"}
+{"source":"ieee-ra","name":"Hon Hai Precision Industry Co.,LTD","vendor":"Foxconn"}
+{"source":"ieee-ra","name":"Honor Device Co., Ltd.","vendor":"Honor"}
+{"source":"ieee-ra","name":"Huaqin Technology Co. LTD","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huaqin Technology Co., Ltd.","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huaqin Technology Co.,Ltd","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huaqin Technology Co.,Ltd.","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huaqin Technology Co.LTD","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huaqin Telecom Technology Co.,Ltd.","vendor":"Huaqin"}
+{"source":"ieee-ra","name":"Huawei Device Co., Ltd.","vendor":"Huawei"}
+{"source":"ieee-ra","name":"Huawei Technologies Co., Ltd.","vendor":"Huawei"}
+{"source":"ieee-ra","name":"Hui Zhou Gaoshengda Technology Co.,LTD","vendor":"Gaoshengda"}
+{"source":"ieee-ra","name":"IBM","vendor":"IBM"}
+{"source":"ieee-ra","name":"IBM Corp","vendor":"IBM"}
+{"source":"ieee-ra","name":"IBM Corporation","vendor":"IBM"}
+{"source":"ieee-ra","name":"INGRAM MICRO SERVICES","vendor":"Ingram Micro"}
+{"source":"ieee-ra","name":"ITEL MOBILE LIMITED","vendor":"itel"}
+{"source":"ieee-ra","name":"Infinix mobility limited","vendor":"Infinix"}
+{"source":"ieee-ra","name":"Integrated Device Technology (Malaysia) Sdn. Bhd.","vendor":"Integrated Device Technology"}
+{"source":"ieee-ra","name":"Intel Corporate","vendor":"Intel"}
+{"source":"ieee-ra","name":"Intel Corporation","vendor":"Intel"}
+{"source":"ieee-ra","name":"Intelbras","vendor":"Intelbras"}
+{"source":"ieee-ra","name":"Juniper Networks","vendor":"Juniper Networks"}
+{"source":"ieee-ra","name":"KST technology","vendor":"KST technology"}
+{"source":"ieee-ra","name":"Kaon Group Co., Ltd.","vendor":"Kaon"}
+{"source":"ieee-ra","name":"LCFC(Hefei) Electronics Technology co., ltd","vendor":"LCFC"}
+{"source":"ieee-ra","name":"LEXMARK INTERNATIONAL, INC.","vendor":"Lexmark"}
+{"source":"ieee-ra","name":"LG ELECTRONICS","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG ELECTRONICS INC","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG Electronics","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG Electronics (Mobile Communications)","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG Electronics Inc.","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG Electronics NV","vendor":"LG Electronics"}
+{"source":"ieee-ra","name":"LG Innotek","vendor":"LG Innotek"}
+{"source":"ieee-ra","name":"Lenovo","vendor":"Lenovo"}
+{"source":"ieee-ra","name":"Lenovo Mobile Communication (Wuhan) Company Limited","vendor":"Lenovo"}
+{"source":"ieee-ra","name":"Lenovo Mobile Communication Technology Ltd.","vendor":"Lenovo"}
+{"source":"ieee-ra","name":"Liteon Technology Corporation","vendor":"Lite-On"}
+{"source":"ieee-ra","name":"MB connect line GmbH","vendor":"MB connect line"}
+{"source":"ieee-ra","name":"MB connect line GmbH Fernwartungssysteme","vendor":"MB connect line"}
+{"source":"ieee-ra","name":"MERCURY COMMUNICATION TECHNOLOGIES CO.,LTD.","vendor":"Mercury"}
+{"source":"ieee-ra","name":"MICRO-STAR INT'L CO., LTD.","vendor":"MSI"}
+{"source":"ieee-ra","name":"MICRO-STAR INT'L CO.,LTD","vendor":"MSI"}
+{"source":"ieee-ra","name":"MICRO-STAR INT'L CO.,LTD.","vendor":"MSI"}
+{"source":"ieee-ra","name":"MICRO-STAR INTERNATIONAL CO., LTD.","vendor":"MSI"}
+{"source":"ieee-ra","name":"MICROSOFT CORP.","vendor":"Microsoft"}
+{"source":"ieee-ra","name":"MITEL CORPORATION","vendor":"Mitel"}
+{"source":"ieee-ra","name":"MITSUBISHI ELECTRIC AUTOMATION (CHINA) LTD.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"MITSUBISHI ELECTRIC INDIA PVT. LTD.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"MITSUBISHI ELECTRIC SYSTEM & SERVICE CO.,LTD.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mellanox Technologies, Inc.","vendor":"Mellanox"}
+{"source":"ieee-ra","name":"Meta Platforms, Inc.","vendor":"Meta"}
+{"source":"ieee-ra","name":"Micro-Star INT'L CO., LTD","vendor":"MSI"}
+{"source":"ieee-ra","name":"Micro-Star INT'L CO., LTD.","vendor":"MSI"}
+{"source":"ieee-ra","name":"Micro-Star INTL CO., LTD.","vendor":"MSI"}
+{"source":"ieee-ra","name":"Micro-Star Int'l Co, Ltd","vendor":"MSI"}
+{"source":"ieee-ra","name":"Micro-Star International","vendor":"MSI"}
+{"source":"ieee-ra","name":"Microchip Technologies Inc","vendor":"Microchip"}
+{"source":"ieee-ra","name":"Microchip Technology Germany II GmbH&Co.KG","vendor":"Microchip"}
+{"source":"ieee-ra","name":"Microchip Technology Inc.","vendor":"Microchip"}
+{"source":"ieee-ra","name":"Microsoft","vendor":"Microsoft"}
+{"source":"ieee-ra","name":"Microsoft Corp.","vendor":"Microsoft"}
+{"source":"ieee-ra","name":"Microsoft Corporation","vendor":"Microsoft"}
+{"source":"ieee-ra","name":"Microsoft Mobile Oy","vendor":"Microsoft"}
+{"source":"ieee-ra","name":"Mist Systems, Inc.","vendor":"Mist Systems"}
+{"source":"ieee-ra","name":"Mitel Corporation","vendor":"Mitel"}
+{"source":"ieee-ra","name":"Mitel Networks Corporation","vendor":"Mitel"}
+{"source":"ieee-ra","name":"MitraStar Technology Corp.","vendor":"MitraStar"}
+{"source":"ieee-ra","name":"Mitsubishi Electric Corporation","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric Europe B.V UK Branch","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric India PVT. LTD","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric India Pvt. Ltd.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric Klimat Transportation Systems S.p.A.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric Micro-Computer Application Software Co.,Ltd.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric System & Service Co., Ltd.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Mitsubishi Electric US, Inc.","vendor":"Mitsubishi Electric"}
+{"source":"ieee-ra","name":"Monnit Corporation","vendor":"Monnit"}
+{"source":"ieee-ra","name":"Motorola (Wuhan) Mobility Technologies Communication Co., Ltd.","vendor":"Motorola Mobility"}
+{"source":"ieee-ra","name":"Motorola Mobility LLC, a Lenovo Company","vendor":"Motorola Mobility"}
+{"source":"ieee-ra","name":"Motorola(Wuhan) Mobility Technologies Communication Co.,Ltd","vendor":"Motorola Mobility"}
+{"source":"ieee-ra","name":"Murata Manufacturing CO., Ltd.","vendor":"Murata"}
+{"source":"ieee-ra","name":"Murata Manufacturing Co., Ltd.","vendor":"Murata"}
+{"source":"ieee-ra","name":"NEC Corporation","vendor":"NEC"}
+{"source":"ieee-ra","name":"NEC Magnus Communications,Ltd.","vendor":"NEC"}
+{"source":"ieee-ra","name":"NEC Platforms, Ltd","vendor":"NEC"}
+{"source":"ieee-ra","name":"NEC Platforms, Ltd.","vendor":"NEC"}
+{"source":"ieee-ra","name":"NETGEAR","vendor":"NETGEAR"}
+{"source":"ieee-ra","name":"NXP Semiconductor (Tianjin) LTD.","vendor":"NXP"}
+{"source":"ieee-ra","name":"NXP Semiconductors","vendor":"NXP"}
+{"source":"ieee-ra","name":"NXP Semiconductors Germany GmbH","vendor":"NXP"}
+{"source":"ieee-ra","name":"NXP Semiconductors Taiwan Ltd.","vendor":"NXP"}
+{"source":"ieee-ra","name":"NXP USA, Inc","vendor":"NXP"}
+{"source":"ieee-ra","name":"Nanjing Qinheng Microelectronics Co., Ltd.","vendor":"WCH"}
+{"source":"ieee-ra","name":"NetApp","vendor":"NetApp"}
+{"source":"ieee-ra","name":"NetApp, Inc.","vendor":"NetApp"}
+{"source":"ieee-ra","name":"New H3C Technologies Co., Ltd","vendor":"H3C"}
+{"source":"ieee-ra","name":"Nintendo Co., Ltd.","vendor":"Nintendo"}
+{"source":"ieee-ra","name":"Nintendo Co.,Ltd","vendor":"Nintendo"}
+{"source":"ieee-ra","name":"Nokia","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nokia Corporation","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nokia Danmark A/S","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nokia Shanghai Bell Co., Ltd.","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nokia Solutions and Networks GmbH & Co. KG","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nokia Solutions and Networks India Private Limited","vendor":"Nokia"}
+{"source":"ieee-ra","name":"Nortel Networks","vendor":"Nortel"}
+{"source":"ieee-ra","name":"Nortel Networks Broadband Access","vendor":"Nortel"}
+{"source":"ieee-ra","name":"OHSUNG","vendor":"Ohsung"}
+{"source":"ieee-ra","name":"OnePlus Technology (Shenzhen) Co., Ltd","vendor":"OnePlus"}
+{"source":"ieee-ra","name":"Oracle","vendor":"Oracle"}
+{"source":"ieee-ra","name":"Oracle Corporation","vendor":"Oracle"}
+{"source":"ieee-ra","name":"PEGATRON CORPORATION","vendor":"Pegatron"}
+{"source":"ieee-ra","name":"Palo Alto Networks","vendor":"Palo Alto Networks"}
+{"source":"ieee-ra","name":"Polycom","vendor":"Polycom"}
+{"source":"ieee-ra","name":"Potter Electric Signal Co. LLC","vendor":"Potter Electric Signal"}
+{"source":"ieee-ra","name":"Potter Electric Signal Company","vendor":"Potter Electric Signal"}
+{"source":"ieee-ra","name":"Power Electronics Espana, S.L.","vendor":"Power Electronics"}
+{"source":"ieee-ra","name":"ProCurve Networking by HP","vendor":"HP"}
+{"source":"ieee-ra","name":"Qingdao Haier Technology Co.,Ltd","vendor":"Haier"}
+{"source":"ieee-ra","name":"Qingdao Haier Technology Co.Ltd","vendor":"Haier"}
+{"source":"ieee-ra","name":"Qingdao Hisense Communications Co.,Ltd.","vendor":"Hisense"}
+{"source":"ieee-ra","name":"Qingdao Intelligent&Precise Electronics Co.,Ltd.","vendor":"Qingdao Intelligent&Precise Electronics"}
+{"source":"ieee-ra","name":"Quanta Computer Inc.","vendor":"Quanta"}
+{"source":"ieee-ra","name":"Quectel Wireless Solutions Co.,Ltd.","vendor":"Quectel"}
+{"source":"ieee-ra","name":"RCH ITALIA SPA","vendor":"RCH"}
+{"source":"ieee-ra","name":"RCH SPA","vendor":"RCH"}
+{"source":"ieee-ra","name":"RIM","vendor":"BlackBerry"}
+{"source":"ieee-ra","name":"Raisecom Technology CO., LTD","vendor":"Raisecom"}
+{"source":"ieee-ra","name":"Realme Chongqing Mobile Telecommunications Corp.,Ltd.","vendor":"realme"}
+{"source":"ieee-ra","name":"Realme Chongqing MobileTelecommunications Corp Ltd","vendor":"realme"}
+{"source":"ieee-ra","name":"Renesas Electronics","vendor":"Renesas"}
+{"source":"ieee-ra","name":"Renesas Electronics (Penang) Sdn. Bhd.","vendor":"Renesas"}
+{"source":"ieee-ra","name":"Renesas Electronics Corporation","vendor":"Renesas"}
+{"source":"ieee-ra","name":"Renesas Electronics Operations Services Limited","vendor":"Renesas"}
+{"source":"ieee-ra","name":"Ring LLC","vendor":"Ring"}
+{"source":"ieee-ra","name":"Rockwell Automation","vendor":"Rockwell Automation"}
+{"source":"ieee-ra","name":"Roku, Inc","vendor":"Roku"}
+{"source":"ieee-ra","name":"Roku, Inc.","vendor":"Roku"}
+{"source":"ieee-ra","name":"Routerboard.com","vendor":"MikroTik"}
+{"source":"ieee-ra","name":"Ruckus Wireless","vendor":"Ruckus"}
+{"source":"ieee-ra","name":"Ruijie Networks Co.,LTD","vendor":"Ruijie Networks"}
+{"source":"ieee-ra","name":"SAMSUNG ELECTRO MECHANICS CO., LTD.","vendor":"Samsung Electro-Mechanics"}
+{"source":"ieee-ra","name":"SAMSUNG ELECTRO-MECHANICS(THAILAND)","vendor":"Samsung Electro-Mechanics"}
+{"source":"ieee-ra","name":"SAMSUNG ELECTRONICS","vendor":"Samsung"}
+{"source":"ieee-ra","name":"SAMSUNG Electronics. Co. LTD","vendor":"Samsung"}
+{"source":"ieee-ra","name":"SERCOMM PHILIPPINES INC","vendor":"Sercomm"}
+{"source":"ieee-ra","name":"SERNET (SUZHOU) TECHNOLOGIES CORPORATION","vendor":"Sernet"}
+{"source":"ieee-ra","name":"SHARP CORPORATION","vendor":"Sharp"}
+{"source":"ieee-ra","name":"SHARP Corporation","vendor":"Sharp"}
+{"source":"ieee-ra","name":"SHARP Corporation.","vendor":"Sharp"}
+{"source":"ieee-ra","name":"SHEN ZHEN TENDA TECHNOLOGY CO.,LTD","vendor":"Tenda"}
+{"source":"ieee-ra","name":"SHENZHEN BILIAN ELECTRONIC CO.，LTD","vendor":"Bilian Electronic"}
+{"source":"ieee-ra","name":"SHENZHEN CHUANGWEI-RGB ELECTRONICS CO.,LTD","vendor":"Chuangwei-RGB"}
+{"source":"ieee-ra","name":"SHENZHEN FAST TECHNOLOGIES CO.,LTD","vendor":"Fast Technologies"}
+{"source":"ieee-ra","name":"SHENZHEN GONGJIN ELECTRONICS CO.,LT","vendor":"Gongjin Electronics"}
+{"source":"ieee-ra","name":"SHENZHEN GONGJIN ELECTRONICS CO.,LTD","vendor":"Gongjin Electronics"}
+{"source":"ieee-ra","name":"SHENZHEN MERCURY COMMUNICATION TECHNOLOGIES CO.,LTD.","vendor":"Mercury"}
+{"source":"ieee-ra","name":"SIEMENS AG","vendor":"Siemens"}
+{"source":"ieee-ra","name":"SIEMENS AG, Digital Factory, Motion Control System","vendor":"Siemens"}
+{"source":"ieee-ra","name":"SIEMENS AS","vendor":"Siemens"}
+{"source":"ieee-ra","name":"SKY UK LIMITED","vendor":"Sky UK"}
+{"source":"ieee-ra","name":"SONOS Co., Ltd.","vendor":"Sonos"}
+{"source":"ieee-ra","name":"SONY Visual Products Inc.","vendor":"Sony"}
+{"source":"ieee-ra","name":"Sagemcom Broadband SAS","vendor":"Sagemcom"}
+{"source":"ieee-ra","name":"Samsung Electronics","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics Co., Ltd","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics Co., Ltd.","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics Co., Ltd. ARTIK","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics Co., Ltd., Memory Division","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics Co.,Ltd","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Samsung Electronics.,LTD","vendor":"Samsung"}
+{"source":"ieee-ra","name":"Seiko Epson Corporation","vendor":"Epson"}
+{"source":"ieee-ra","name":"Sercomm Corporation.","vendor":"Sercomm"}
+{"source":"ieee-ra","name":"Shanghai Kanghai Information System CO.,LTD.","vendor":"Kanghai Information System"}
+{"source":"ieee-ra","name":"Shenzhen Bilian Electronic Co.,Ltd","vendor":"Bilian Electronic"}
+{"source":"ieee-ra","name":"Shenzhen Skyworth Digital  Technology  CO., Ltd","vendor":"Skyworth"}
+{"source":"ieee-ra","name":"Shenzhen Sundray Technologies company Limited","vendor":"Sundray"}
+{"source":"ieee-ra","name":"Shenzhen SuperElectron Technology Co.,Ltd.","vendor":"SuperElectron"}
+{"source":"ieee-ra","name":"Shenzhen TINNO Mobile Technology Corp.","vendor":"Tinno"}
+{"source":"ieee-ra","name":"Shenzhen Tinno Mobile Technology Corp","vendor":"Tinno"}
+{"source":"ieee-ra","name":"Shenzhen YOUHUA Technology Co., Ltd","vendor":"YOUHUA Technology"}
+{"source":"ieee-ra","name":"Shenzhen iComm Semiconductor CO.,LTD","vendor":"iComm Semiconductor"}
+{"source":"ieee-ra","name":"Sichuan AI-Link Technology Co., Ltd.","vendor":"AI-Link"}
+{"source":"ieee-ra","name":"Sichuan Tianyi Comheart Telecom Co.,LTD","vendor":"Tianyi Comheart"}
+{"source":"ieee-ra","name":"Sicon srl","vendor":"Sicon"}
+{"source":"ieee-ra","name":"Siemens AG","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG - Siemens Deutschland Mobility","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG Austria","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG Energy Management Division","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG I IA PP PRM","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG ICM MP UC RD IT KLF1","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG,","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, Automations & Drives,","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, DI PA AE","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, Healthcare Sector","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, MO MLT BG","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, Sector Industry, Drive Technologies, Motion Control Systems","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens AG, Transportation Systems","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Canada","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Home & Office Comm. Devices","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Industrial Automation Products Ltd., Chengdu","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Industry Software Inc.","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Ltd.","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Siemens Numerical Control Ltd., Nanjing","vendor":"Siemens"}
+{"source":"ieee-ra","name":"Silicon Laboratories","vendor":"Silicon Labs"}
+{"source":"ieee-ra","name":"Skyworth Digital Technology(Shenzhen) Co.,Ltd","vendor":"Skyworth"}
+{"source":"ieee-ra","name":"Sonos Inc.","vendor":"Sonos"}
+{"source":"ieee-ra","name":"Sonos, Inc.","vendor":"Sonos"}
+{"source":"ieee-ra","name":"Sony Corporation","vendor":"Sony"}
+{"source":"ieee-ra","name":"Sony Home Entertainment&Sound Products Inc","vendor":"Sony"}
+{"source":"ieee-ra","name":"Sony Interactive Entertainment Inc.","vendor":"Sony"}
+{"source":"ieee-ra","name":"Sunitec Enterprise Co., Ltd.","vendor":"Sunitec"}
+{"source":"ieee-ra","name":"Sunitec Enterprise Co.,Ltd","vendor":"Sunitec"}
+{"source":"ieee-ra","name":"TATTILE SRL","vendor":"Tattile"}
+{"source":"ieee-ra","name":"TCL King Electrical Appliances (Huizhou) Co., Ltd","vendor":"TCL"}
+{"source":"ieee-ra","name":"TCL King Electrical Appliances(Huizhou)Co.,Ltd","vendor":"TCL"}
+{"source":"ieee-ra","name":"TCL Technoly Electronics (Huizhou) Co., Ltd.","vendor":"TCL"}
+{"source":"ieee-ra","name":"TCT mobile ltd","vendor":"TCL"}
+{"source":"ieee-ra","name":"TECNO MOBILE LIMITED","vendor":"TECNO"}
+{"source":"ieee-ra","name":"TIAMA","vendor":"Tiama"}
+{"source":"ieee-ra","name":"TOSHIBA CORPORATION","vendor":"Toshiba"}
+{"source":"ieee-ra","name":"TP-LINK TECHNOLOGIES CO.,LTD.","vendor":"TP-Link"}
+{"source":"ieee-ra","name":"TP-Link Systems Inc","vendor":"TP-Link"}
+{"source":"ieee-ra","name":"TP-Link Systems Inc.","vendor":"TP-Link"}
+{"source":"ieee-ra","name":"Taicang T&W Electronics","vendor":"T&W Electronics"}
+{"source":"ieee-ra","name":"Tattile SRL","vendor":"Tattile"}
+{"source":"ieee-ra","name":"Telink Micro LLC","vendor":"Telink"}
+{"source":"ieee-ra","name":"Telink Semiconductor (Shanghai) Co., Ltd.","vendor":"Telink"}
+{"source":"ieee-ra","name":"Telink Semiconductor (Taipei) Co. Ltd.","vendor":"Telink"}
+{"source":"ieee-ra","name":"Telink Semiconductor CO, Limtied, Taiwan","vendor":"Telink"}
+{"source":"ieee-ra","name":"Telink Semiconductor(Shanghai) Co.,Ltd","vendor":"Telink"}
+{"source":"ieee-ra","name":"Tenda Technology Co.,Ltd.Dongguan branch","vendor":"Tenda"}
+{"source":"ieee-ra","name":"Texas Instruments","vendor":"Texas Instruments"}
+{"source":"ieee-ra","name":"Thomson","vendor":"Thomson"}
+{"source":"ieee-ra","name":"Thomson Inc.","vendor":"Thomson"}
+{"source":"ieee-ra","name":"Thomson Telecom Belgium","vendor":"Thomson"}
+{"source":"ieee-ra","name":"Thomson, Inc.","vendor":"Thomson"}
+{"source":"ieee-ra","name":"Toshiba","vendor":"Toshiba"}
+{"source":"ieee-ra","name":"Toshiba Corp.","vendor":"Toshiba"}
+{"source":"ieee-ra","name":"Toshiba Corporation","vendor":"Toshiba"}
+{"source":"ieee-ra","name":"Tuya Smart Inc.","vendor":"Tuya"}
+{"source":"ieee-ra","name":"UNGERMANN-BASS INC.","vendor":"Ungermann-Bass"}
+{"source":"ieee-ra","name":"UNION MAN TECHNOLOGY CO.,LTD","vendor":"Unionman"}
+{"source":"ieee-ra","name":"UNIONMAN TECHNOLOGY CO.,LTD","vendor":"Unionman"}
+{"source":"ieee-ra","name":"Ubee Interactive Co., Limited","vendor":"Ubee Interactive"}
+{"source":"ieee-ra","name":"Ubee Interactive co, Limited.","vendor":"Ubee Interactive"}
+{"source":"ieee-ra","name":"Ubiquiti Inc","vendor":"Ubiquiti"}
+{"source":"ieee-ra","name":"Universal Electronics BV","vendor":"Universal Electronics"}
+{"source":"ieee-ra","name":"Universal Electronics, Inc.","vendor":"Universal Electronics"}
+{"source":"ieee-ra","name":"Universal Global Scientific Industrial., Ltd","vendor":"USI"}
+{"source":"ieee-ra","name":"Vaddio","vendor":"Vaddio"}
+{"source":"ieee-ra","name":"Vantiva - Connected Home","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva Connected Home - Home Networks","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva Connected Home - Orange Belgium","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva Connected Home - Subcomponents","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva Connected Home - Technologies Telco","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva Technologies Belgium","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vantiva USA LLC","vendor":"Vantiva"}
+{"source":"ieee-ra","name":"Vision Systems Safety Tech","vendor":"Vision Systems Safety Tech"}
+{"source":"ieee-ra","name":"Vizio, Inc","vendor":"Vizio"}
+{"source":"ieee-ra","name":"VusionGroup","vendor":"VusionGroup"}
+{"source":"ieee-ra","name":"WEIFANG GOERTEK ELECTRONICS CO.,LTD","vendor":"Goertek"}
+{"source":"ieee-ra","name":"WNC Corporation","vendor":"WNC"}
+{"source":"ieee-ra","name":"Wistron Corporation","vendor":"Wistron"}
+{"source":"ieee-ra","name":"Wistron INFOCOMM (Zhongshan) CORPORATION","vendor":"Wistron"}
+{"source":"ieee-ra","name":"Wistron InfoComm(Chongqing)Co.,Ltd.","vendor":"Wistron"}
+{"source":"ieee-ra","name":"Wistron InfoComm(Kunshan)Co.,Ltd.","vendor":"Wistron"}
+{"source":"ieee-ra","name":"Wistron Infocomm (Zhongshan) Corporation","vendor":"Wistron"}
+{"source":"ieee-ra","name":"XEROX CORPORATION","vendor":"Xerox"}
+{"source":"ieee-ra","name":"XIAOMI Electronics,CO.,LTD","vendor":"Xiaomi"}
+{"source":"ieee-ra","name":"Xerox Corporation","vendor":"Xerox"}
+{"source":"ieee-ra","name":"Xiaomi Communications Co Ltd","vendor":"Xiaomi"}
+{"source":"ieee-ra","name":"YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.","vendor":"Yealink"}
+{"source":"ieee-ra","name":"YUYAMA MFG Co.,Ltd","vendor":"Yuyama"}
+{"source":"ieee-ra","name":"ZHEJIANG DAHUA TECHNOLOGYCO.,LTD","vendor":"Dahua"}
+{"source":"ieee-ra","name":"ZHEJIANG DAHUA ZHILIAN CO.,LTD","vendor":"Dahua"}
+{"source":"ieee-ra","name":"Zebra Technologies Corp.","vendor":"Zebra Technologies"}
+{"source":"ieee-ra","name":"Zebra Technologies Inc","vendor":"Zebra Technologies"}
+{"source":"ieee-ra","name":"Zebra Technologies Inc.","vendor":"Zebra Technologies"}
+{"source":"ieee-ra","name":"Zhejiang Dahua Technology Co., Ltd.","vendor":"Dahua"}
+{"source":"ieee-ra","name":"Zhejiang Tmall Technology Co., Ltd.","vendor":"Tmall"}
+{"source":"ieee-ra","name":"Zyxel Communications Corporation","vendor":"Zyxel"}
+{"source":"ieee-ra","name":"eero inc.","vendor":"eero"}
+{"source":"ieee-ra","name":"vision systems safety tech","vendor":"Vision Systems Safety Tech"}
+{"source":"ieee-ra","name":"vivo Mobile Communication Co., Ltd.","vendor":"vivo"}
+{"source":"ieee-ra","name":"zte corporation","vendor":"ZTE"}
+{"source":"recog","name":"APC","vendor":"APC"}
+{"source":"recog","name":"AXIS","vendor":"Axis Communications"}
+{"source":"recog","name":"Aerohive","vendor":"Aerohive Networks"}
+{"source":"recog","name":"Apple","vendor":"Apple"}
+{"source":"recog","name":"Aruba Networks","vendor":"Aruba"}
+{"source":"recog","name":"Avaya","vendor":"Avaya"}
+{"source":"recog","name":"BrightSign","vendor":"BrightSign"}
+{"source":"recog","name":"Cambium Networks","vendor":"Cambium Networks"}
+{"source":"recog","name":"Canon","vendor":"Canon"}
+{"source":"recog","name":"Cisco","vendor":"Cisco"}
+{"source":"recog","name":"Dell","vendor":"Dell"}
+{"source":"recog","name":"Digium","vendor":"Digium"}
+{"source":"recog","name":"DrayTek","vendor":"DrayTek"}
+{"source":"recog","name":"Ewon","vendor":"Ewon"}
+{"source":"recog","name":"Gallagher","vendor":"Gallagher"}
+{"source":"recog","name":"HP","vendor":"HP"}
+{"source":"recog","name":"Huawei","vendor":"Huawei"}
+{"source":"recog","name":"Juniper","vendor":"Juniper Networks"}
+{"source":"recog","name":"LG","vendor":"LG Electronics"}
+{"source":"recog","name":"Lexmark","vendor":"Lexmark"}
+{"source":"recog","name":"Meraki","vendor":"Cisco"}
+{"source":"recog","name":"Mitel","vendor":"Mitel"}
+{"source":"recog","name":"NetApp","vendor":"NetApp"}
+{"source":"recog","name":"Polycom","vendor":"Polycom"}
+{"source":"recog","name":"Ruijie","vendor":"Ruijie Networks"}
+{"source":"recog","name":"Samsung","vendor":"Samsung"}
+{"source":"recog","name":"Vaddio","vendor":"Vaddio"}
+{"source":"recog","name":"Xerox","vendor":"Xerox"}
+{"source":"recog","name":"Yealink","vendor":"Yealink"}
+{"source":"recog","name":"Zebra","vendor":"Zebra Technologies"}
+{"source":"recog","name":"Zyxel","vendor":"Zyxel"}

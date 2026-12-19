@@ -186,6 +186,7 @@ fn source_rules_that_do_not_compile_are_dropped_and_listed() {
         rule: "another rule".to_owned(),
         field: Some("vendor".to_owned()),
         reason: "no such vendor".to_owned(),
+        unmapped: Vec::new(),
     };
     conversion[0].dropped.push(emptied.clone());
 

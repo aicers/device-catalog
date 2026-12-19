@@ -11,12 +11,12 @@ use sha2::{Digest, Sha256};
 
 use crate::{problem::Problem, rows::parse_exact, vocab::is_iso_date};
 
-const SOURCES_DIR: &str = "sources";
+pub(crate) const SOURCES_DIR: &str = "sources";
 const README: &str = "README.md";
-const DESCRIPTION: &str = "source.json";
+pub(crate) const DESCRIPTION: &str = "source.json";
 const NOTICE: &str = "NOTICE";
 const LICENSE: &str = "LICENSE";
-const COPIES_DIR: &str = "files";
+pub(crate) const COPIES_DIR: &str = "files";
 
 /// A file of a source, with the digest of its content.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -56,6 +56,32 @@ pub struct Source {
     pub files: Vec<SourceFile>,
     /// The content of the committed copies, by name.
     pub copies: BTreeMap<String, Vec<u8>>,
+}
+
+impl Source {
+    /// Returns the content of the source's `source.json`, with `version`
+    /// and `files` as given, in the form the build writes it.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the description cannot be written as JSON.
+    pub(crate) fn description(
+        &self,
+        version: &str,
+        files: Vec<SourceFile>,
+    ) -> serde_json::Result<Vec<u8>> {
+        let description = Description {
+            name: self.name.clone(),
+            url: self.url.clone(),
+            version: version.to_owned(),
+            license: self.license.clone(),
+            license_url: self.license_url.clone(),
+            files,
+        };
+        let mut bytes = serde_json::to_vec_pretty(&description)?;
+        bytes.push(b'\n');
+        Ok(bytes)
+    }
 }
 
 /// Returns the lowercase hexadecimal SHA-256 digest of `bytes`.

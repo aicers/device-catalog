@@ -19,7 +19,7 @@ use crate::vocab::{
 
 /// Reads an optional cell that is there. `null` is not a way to leave a
 /// cell out.
-fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+pub(crate) fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: Deserializer<'de>,
     T: Deserialize<'de>,
@@ -512,9 +512,7 @@ impl Rule {
     /// Compiles the rule's regular expression the way REview does.
     pub(crate) fn compile(&self) -> Result<Option<Regex>, PatternError> {
         self.pattern()
-            .map(|(cell, pattern)| {
-                Regex::new(pattern).map_err(|error| PatternError { cell, error })
-            })
+            .map(|(cell, pattern)| compile_pattern(cell, pattern))
             .transpose()
     }
 
@@ -647,6 +645,12 @@ impl Rule {
         }
         problems
     }
+}
+
+/// Compiles a regular expression the way REview does, naming the cell it
+/// is in when it does not compile.
+pub(crate) fn compile_pattern(cell: &'static str, pattern: &str) -> Result<Regex, PatternError> {
+    Regex::new(pattern).map_err(|error| PatternError { cell, error })
 }
 
 /// A regular expression the `regex` crate refused.

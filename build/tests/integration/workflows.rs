@@ -92,3 +92,57 @@ fn the_gate_waits_for_every_other_job() {
     assert_eq!(needs, others);
     assert_eq!(ci["permissions"], json!({"contents": "read"}));
 }
+
+#[test]
+fn the_source_update_writes_only_to_propose_and_needs_no_secret() {
+    let workflows = workflows();
+    let (text, update) = &workflows["update-sources.yml"];
+    assert_eq!(
+        update["on"],
+        json!({"schedule": [{"cron": "0 5 * * 1"}], "workflow_dispatch": null})
+    );
+    assert_eq!(update["permissions"], json!({}));
+    let jobs = update["jobs"].as_object().unwrap();
+    assert_eq!(jobs.len(), 3);
+    assert_eq!(
+        jobs["find"]["permissions"],
+        json!({"contents": "read", "pull-requests": "read"})
+    );
+    assert_eq!(jobs["update"]["permissions"], json!({"contents": "read"}));
+    assert_eq!(
+        jobs["propose"]["permissions"],
+        json!({"contents": "write", "pull-requests": "write"})
+    );
+    assert_eq!(jobs["update"]["needs"], "find");
+    assert_eq!(jobs["propose"]["needs"], json!(["find", "update"]));
+    // The update is built on the head of the open update pull request, and
+    // proposed only while that is still the head.
+    let steps = jobs["update"]["steps"].as_array().unwrap();
+    assert!(steps.iter().any(|step| {
+        step["with"]["ref"] == "${{ needs.find.outputs.commit }}"
+            && step["with"]["persist-credentials"] == false
+    }));
+    let propose = jobs["propose"]["steps"].as_array().unwrap();
+    assert!(
+        propose
+            .iter()
+            .any(|step| step["env"]["BUILT_ON"] == "${{ needs.find.outputs.open }}")
+    );
+    // Both build on, and a new pull request's branch is made from, the
+    // commit of `main` that `find` saw.
+    let main = "${{ needs.find.outputs.main }}";
+    assert_eq!(jobs["update"]["steps"][0]["with"]["ref"], main);
+    assert_eq!(jobs["propose"]["steps"][0]["with"]["ref"], main);
+    assert!(propose.iter().any(|step| step["env"]["BASE"] == main));
+    // The default token is the only credential, and nothing starts CI.
+    assert!(!text.contains("secrets"));
+    assert!(!text.to_lowercase().contains("gh workflow"));
+    for job in jobs.values() {
+        assert!(job["permissions"].get("actions").is_none());
+    }
+    // The jobs that only read keep no credential in their checkouts.
+    for job in ["find", "update"] {
+        let checkout = &jobs[job]["steps"][0];
+        assert_eq!(checkout["with"]["persist-credentials"], false, "{job}");
+    }
+}

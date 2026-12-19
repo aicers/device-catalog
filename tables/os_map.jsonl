@@ -1,0 +1,39 @@
+{"source":"recog","os.vendor":"Apple","os.family":"Mac OS X","os.product":"Mac OS X","os_family":"macos","os_name":"macOS"}
+{"source":"recog","os.vendor":"Apple","os.family":"iOS","os.product":"iOS","os_family":"ios","os_name":"iOS"}
+{"source":"recog","os.vendor":"Apple","os.family":"tvOS","os.product":"tvOS","os_family":"embedded","os_name":"tvOS"}
+{"source":"recog","os.vendor":"Apple","os.family":"audioOS","os.product":"audioOS","os_family":"embedded","os_name":"audioOS"}
+{"source":"recog","os.vendor":"Apple","os.family":"AirPort","os.product":"AirPort Base Station Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Apple","os.family":"Time Capsule","os.product":"Time Capsule Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Google","os.family":"Linux","os.product":"Android","os_family":"android","os_name":"Android"}
+{"source":"recog","os.vendor":"Google","os.family":"Linux","os.product":"Chrome OS","os_family":"chromeos","os_name":"ChromeOS"}
+{"source":"recog","os.vendor":"Ubuntu","os.family":"Linux","os.product":"Linux","os_family":"linux","os_name":"Ubuntu"}
+{"source":"recog","os.vendor":"Debian","os.family":"Linux","os.product":"Linux","os_family":"linux","os_name":"Debian"}
+{"source":"recog","os.vendor":"Raspbian","os.family":"Linux","os.product":"Linux","os_family":"linux","os_name":"Raspbian"}
+{"source":"recog","os.family":"Linux","os.product":"Linux","os_family":"linux"}
+{"source":"recog","os.family":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"BrightSign","os.family":"Linux","os_family":"linux"}
+{"source":"recog","os.vendor":"HipServ","os.family":"Linux","os.product":"HipServ","os_family":"linux"}
+{"source":"recog","os.vendor":"FreeBSD","os.family":"FreeBSD","os.product":"FreeBSD","os_family":"bsd","os_name":"FreeBSD"}
+{"source":"recog","os.vendor":"NetBSD","os.family":"NetBSD","os.product":"NetBSD","os_family":"bsd","os_name":"NetBSD"}
+{"source":"recog","os.vendor":"Microsoft","os.family":"Windows","os_family":"windows"}
+{"source":"recog","os.vendor":"Microsoft","os.family":"Windows","os.product":"Windows","os_family":"windows"}
+{"source":"recog","os.vendor":"LG","os.product":"webOS","os_family":"embedded","os_name":"webOS"}
+{"source":"recog","os.vendor":"Cisco","os.product":"IOS","os_family":"embedded","os_name":"Cisco IOS"}
+{"source":"recog","os.vendor":"Cisco","os.product":"Wireless LAN Controller","os_family":"embedded"}
+{"source":"recog","os.vendor":"Cisco","os.product":"SPA112 Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Cisco","os.product":"SPA122 Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Cisco","os.product":"SPA232D Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Cisco","os.product":"SPA8800 8-Port IP Telephony Gateway Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"Digium","os.product":"Digium Firmware","os_family":"embedded"}
+{"source":"recog","os.vendor":"HP","os.family":"iLO","os.product":"iLO 3","os_family":"embedded"}
+{"source":"recog","os.vendor":"HP","os.family":"iLO","os.product":"iLO","os_family":"embedded"}
+{"source":"recog","os.vendor":"Juniper","os.product":"IVE OS","os_family":"embedded"}
+{"source":"recog","os.vendor":"Juniper","os.family":"ScreenOS","os.product":"ScreenOS","os_family":"embedded","os_name":"ScreenOS"}
+{"source":"recog","os.vendor":"Teradici","os.family":"Teradici","os_family":"embedded"}
+{"source":"recog","os.vendor":"Adtran","os.family":"NetVanta","os.product":"NetVanta","os_family":"embedded"}
+{"source":"recog","os.vendor":"H3C","os.family":"Comware","os.product":"Comware","os_family":"embedded","os_name":"Comware"}
+{"source":"recog","os.vendor":"Huawei","os.family":"VRP","os.product":"VRP","os_family":"embedded","os_name":"VRP"}
+{"source":"recog","os.vendor":"MikroTik","os.family":"RouterOS","os.product":"RouterOS","os_family":"embedded","os_name":"RouterOS"}
+{"source":"recog","os.vendor":"NetApp","os.family":"Data ONTAP","os.product":"Data ONTAP","os_family":"embedded"}
+{"source":"recog","os.vendor":"Wind River","os.product":"VxWorks","os_family":"embedded","os_name":"VxWorks"}
+{"source":"recog","os.vendor":"Zyxel","os.product":"ZyNOS firmware","os_family":"embedded"}

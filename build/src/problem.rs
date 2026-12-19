@@ -11,6 +11,8 @@ pub enum Location {
     Line { file: String, line: usize },
     /// A rule converted from a public source.
     SourceRule { source: String, rule: String },
+    /// An OS version a source rule adds to the pack's `normalize.jsonl`.
+    SourceVersion { os_name: String, version: String },
 }
 
 impl fmt::Display for Location {
@@ -19,6 +21,10 @@ impl fmt::Display for Location {
             Self::File(file) => write!(f, "{file}"),
             Self::Line { file, line } => write!(f, "{file}:{line}"),
             Self::SourceRule { source, rule } => write!(f, "sources/{source} rule {rule:?}"),
+            Self::SourceVersion { os_name, version } => write!(
+                f,
+                "normalize.jsonl version {version:?} of {os_name:?}, added for a source rule"
+            ),
         }
     }
 }

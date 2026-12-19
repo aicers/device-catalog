@@ -1,0 +1,172 @@
+name: Update sources
+
+# Once a week, and when run by hand, fetches the latest version of every
+# public source, and proposes the sources whose files the build reads have
+# changed as a pull request. Nothing changed, nothing is opened. A source
+# that cannot be fetched, a list that is not whole and a build that fails
+# fail the run before any pull request is opened or changed. A person
+# merges.
+#
+# Three jobs, so that only the one that opens or changes the pull request
+# may write. `find` looks for an open update pull request and notes the
+# commit `main` is at. `update` fetches and builds with a read-only token,
+# on that commit of `main` and on the head of that pull request's branch
+# when there is one, so that what it builds and summarizes is what the
+# pull request will hold, commits people added to it included, and hands
+# over the files it wrote and the pull request body as an artifact.
+# `propose` runs nothing but `git` and `gh` on them. It changes nothing
+# when the open pull request is no longer the one `find` saw, and makes a
+# new pull request's branch from the commit of `main` the update was built
+# on, not from wherever `main` has moved since.
+#
+# `propose` uses the default GITHUB_TOKEN, as `update-instructions.yml`
+# does; no other secret is needed or used. Events from that token start no
+# workflow runs, so the pull request arrives with no checks on it, and a
+# push the job makes to it later starts none either. Its body says to
+# close and reopen it, which runs the required checks. Nothing here starts
+# CI itself: `pr-title.yml` has no `workflow_dispatch`, and dispatching
+# `ci.yml` would need `actions: write`.
+#
+# `workflow_dispatch` also recovers a schedule GitHub disabled after 60
+# days without repository activity.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: update-sources
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  find:
+    name: Find the open update pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lists the open pull requests.
+      pull-requests: read
+    outputs:
+      main: ${{ steps.find.outputs.main }}
+      open: ${{ steps.find.outputs.open }}
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Find the open update pull request
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "main=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+          open="$(build/scripts/find-update-pr.sh)"
+          echo "open=${open}" >> "${GITHUB_OUTPUT}"
+          if [ -n "${open}" ]; then
+            read -r _ _ commit <<<"${open}"
+            echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+            echo "The open update pull request: ${open}"
+          fi
+
+  update:
+    name: Fetch and compare
+    needs: find
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      # The commit of `main` that `find` saw, which `propose` builds a new
+      # pull request's branch on.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.find.outputs.main }}
+          persist-credentials: false
+      # The candidate: the head of the open update pull request's branch,
+      # or `main` itself when none is open.
+      - name: Check out the open update pull request
+        if: ${{ needs.find.outputs.commit != '' }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.find.outputs.commit }}
+          path: dist/candidate
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      - name: Build the build tool
+        run: cargo build --release --locked
+      - name: Fetch the latest sources
+        run: build/scripts/fetch-latest.sh dist/latest
+
+      # Builds a pack from the sources of `main` and one from the
+      # candidate with the latest sources, and writes the sources that
+      # changed into the candidate. Fails on a list that is not whole and
+      # on a failed build.
+      - name: Update the sources
+        id: update
+        env:
+          OPEN: ${{ needs.find.outputs.open }}
+        run: |
+          set -euo pipefail
+          into=.
+          if [ -n "${OPEN}" ]; then
+            into=dist/candidate
+          fi
+          mkdir -p dist/update/files
+          commits=()
+          while IFS= read -r commit; do
+            commits+=(--commit "${commit}")
+          done < dist/latest/commits
+          target/release/device-catalog update \
+            --ieee dist/latest/ieee-ra --date "$(date -u +%F)" \
+            "${commits[@]}" --summary dist/update/body.md --into "${into}" \
+            > dist/update/paths
+          while IFS= read -r path; do
+            mkdir -p "dist/update/files/$(dirname "${path}")"
+            cp "${into}/${path}" "dist/update/files/${path}"
+          done < dist/update/paths
+          if [ -s dist/update/paths ]; then
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "No source changed what the build reads."
+          fi
+      - name: Keep the update
+        if: ${{ steps.update.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-update
+          path: dist/update
+
+  propose:
+    name: Open or update the pull request
+    needs: [find, update]
+    if: ${{ needs.update.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the branch of the pull request.
+      contents: write
+      # Opens the pull request, or replaces its body.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.find.outputs.main }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: source-update
+          path: dist/update
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW_BRANCH: source-updates/${{ github.run_id }}
+          BUILT_ON: ${{ needs.find.outputs.open }}
+          BASE: ${{ needs.find.outputs.main }}
+        run: build/scripts/propose-update.sh dist/update

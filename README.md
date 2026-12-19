@@ -17,8 +17,10 @@ section 4.2.
 ## Layout
 
 - `sources/`: the public sources, each with its pinned version, notice and
-  license
-- `tables/`: the tables written here
+  license: the IEEE MAC address registry (`ieee-ra`, as committed copies),
+  Rapid7 Recog (`recog`) and ua-parser's uap-core (`uap-core`)
+- `tables/`: the tables written here, and the mapping tables that turn the
+  sources' names into the pack's
 - `build/`: the build, which checks the tables and makes, signs and
   compares packs
 - `docs/FORMAT.md`: every file and cell of a pack, a table and a source
@@ -29,6 +31,13 @@ To check the tables and build a pack into `dist/`:
 cargo run --locked -- check
 cargo run --locked -- build
 ```
+
+The build fetches `recog` and `uap-core` at their pinned commits with
+`git`, keeping them in `target/sources`, and writes the source rules it
+left out, with the reason, to `dist/dropped.jsonl`. Once a week the
+`Update sources` workflow fetches the latest version of every source and,
+when what the build reads of one changed, opens a pull request that moves
+it.
 
 `changes.json` compares the pack with the previous release only when
 `build` is given that release's pack, as `--previous <pack>`. CI and the

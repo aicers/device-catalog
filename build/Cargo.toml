@@ -19,14 +19,19 @@ ed25519-dalek = { version = "3", features = ["zeroize"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 # The crate REview compiles the pack's patterns with.
 regex = "1"
+# Reads Recog's XML fingerprints; the standard library has no XML parser.
+roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
+# Reads uap-core's regexes.yaml, and the workflow files in the tests.
+serde-saphyr = "3"
 serde_json = "1"
 sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
+# The crate REview reads `ua/regexes.json` with: the build checks that it
+# makes an extractor of the file, and what that extractor gives.
+ua-parser = "0.2"
 # Builds its bundled libzstd, so Cargo.lock pins the compressor too.
 zstd = { version = "0.14", default-features = false }
 
 [dev-dependencies]
-# Reads the workflow files in `tests/integration/workflows.rs`.
-serde-saphyr = "3"
 tempfile = "3"
