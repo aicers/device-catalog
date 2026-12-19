@@ -417,6 +417,11 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         ("Alps Alpine", "Alps Alpine"),
         ("Qingdao HaierTechnology Co.,Ltd", "Haier"),
         ("NECMagnusCommunications", "NEC"),
+        // A place put in front of the name.
+        (
+            "Baltic Latvian Universal Electronics LLC",
+            "Universal Electronics",
+        ),
     ] {
         assert_eq!(vendor_of(name).as_deref(), Some(vendor), "{name}");
     }
@@ -447,6 +452,7 @@ fn the_leading_ieee_companies_map_to_one_vendor_each() {
         ("MA-L 0439CB", "0439cb", 24, "Haier"),
         ("MA-L CCB691", "ccb691", 24, "NEC"),
         ("MA-L C095DA", "c095da", 24, "NXP"),
+        ("MA-L FC55DC", "fc55dc", 24, "Universal Electronics"),
     ] {
         let found = converted
             .rules
