@@ -3,8 +3,15 @@
 What a classification pack holds, and what the files under `tables/` and
 `sources/` hold that it is built from. This is pack format 1.
 
-The build in `build/` is the authority on what is refused. It names the
-file and line of everything it refuses, and reports all of it at once.
+The build in `build/` is the authority on what is refused. A refusal
+names the file and line where there is one, as for a row of a table.
+Otherwise it names what it is about:
+
+- a rule converted from a source: the source and its name for the rule
+- a missing `os_family` row: `normalize.jsonl`
+- anything under `sources/`, or a missing or unknown file: the file or
+  directory
+- a pack over the size limit: its size and the limit
 
 A `?` after a cell's name means that the cell may be left out. `null` is
 not a way to leave one out. A cell this document does not list is refused.
