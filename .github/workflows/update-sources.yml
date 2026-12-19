@@ -8,14 +8,16 @@ name: Update sources
 # merges.
 #
 # Three jobs, so that only the one that opens or changes the pull request
-# may write. `find` looks for an open update pull request. `update`
-# fetches and builds with a read-only token, on the head of that pull
-# request's branch when there is one, so that what it builds and
-# summarizes is what the pull request will hold, commits people added to
-# it included, and hands over the files it wrote and the pull request body
-# as an artifact. `propose` runs nothing but `git` and `gh` on them, and
-# changes nothing when the open pull request is no longer the one `find`
-# saw.
+# may write. `find` looks for an open update pull request and notes the
+# commit `main` is at. `update` fetches and builds with a read-only token,
+# on that commit of `main` and on the head of that pull request's branch
+# when there is one, so that what it builds and summarizes is what the
+# pull request will hold, commits people added to it included, and hands
+# over the files it wrote and the pull request body as an artifact.
+# `propose` runs nothing but `git` and `gh` on them. It changes nothing
+# when the open pull request is no longer the one `find` saw, and makes a
+# new pull request's branch from the commit of `main` the update was built
+# on, not from wherever `main` has moved since.
 #
 # `propose` uses the default GITHUB_TOKEN, as `update-instructions.yml`
 # does; no other secret is needed or used. Events from that token start no
@@ -48,6 +50,7 @@ jobs:
       # Lists the open pull requests.
       pull-requests: read
     outputs:
+      main: ${{ steps.find.outputs.main }}
       open: ${{ steps.find.outputs.open }}
       commit: ${{ steps.find.outputs.commit }}
     steps:
@@ -62,6 +65,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          echo "main=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
           open="$(build/scripts/find-update-pr.sh)"
           echo "open=${open}" >> "${GITHUB_OUTPUT}"
           if [ -n "${open}" ]; then
@@ -79,9 +83,11 @@ jobs:
     outputs:
       changed: ${{ steps.update.outputs.changed }}
     steps:
+      # The commit of `main` that `find` saw, which `propose` builds a new
+      # pull request's branch on.
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ needs.find.outputs.main }}
           persist-credentials: false
       # The candidate: the head of the open update pull request's branch,
       # or `main` itself when none is open.
@@ -151,7 +157,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ needs.find.outputs.main }}
       - uses: actions/download-artifact@v8
         with:
           name: source-update
@@ -162,4 +168,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NEW_BRANCH: source-updates/${{ github.run_id }}
           BUILT_ON: ${{ needs.find.outputs.open }}
+          BASE: ${{ needs.find.outputs.main }}
         run: build/scripts/propose-update.sh dist/update

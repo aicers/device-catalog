@@ -128,6 +128,12 @@ fn the_source_update_writes_only_to_propose_and_needs_no_secret() {
             .iter()
             .any(|step| step["env"]["BUILT_ON"] == "${{ needs.find.outputs.open }}")
     );
+    // Both build on, and a new pull request's branch is made from, the
+    // commit of `main` that `find` saw.
+    let main = "${{ needs.find.outputs.main }}";
+    assert_eq!(jobs["update"]["steps"][0]["with"]["ref"], main);
+    assert_eq!(jobs["propose"]["steps"][0]["with"]["ref"], main);
+    assert!(propose.iter().any(|step| step["env"]["BASE"] == main));
     // The default token is the only credential, and nothing starts CI.
     assert!(!text.contains("secrets"));
     assert!(!text.to_lowercase().contains("gh workflow"));

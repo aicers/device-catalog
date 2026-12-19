@@ -323,7 +323,7 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
     setup.recog.seed(setup.cache.path(), "recog");
     let mut mal = MAL.to_vec();
     mal[0] = ("001122", "New Name");
-    let (_dir, latest) = latest(&setup, &mal, &[("recog", &moved)]);
+    let (_dir, latest) = latest(&setup, &mal, &[("recog", &moved), ("uap-core", &license)]);
     let updated = update(
         setup.repo.path(),
         branch.path(),
@@ -368,6 +368,169 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
         "{}",
         updated.summary
     );
+}
+
+/// Every file under `sources/` of a checkout, by path within it.
+fn sources_of(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let mut dirs = vec![root.join("sources")];
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                let bytes = fs::read(&path).unwrap();
+                files.insert(path.strip_prefix(root).unwrap().to_owned(), bytes);
+            }
+        }
+    }
+    files
+}
+
+#[test]
+fn a_candidate_that_already_reads_the_latest_is_left_as_it_is() {
+    let setup = setup();
+    let branch = tempfile::tempdir().unwrap();
+    copy_dir(setup.repo.path(), branch.path());
+    let ssh = SSH_XML.replace(
+        "</fingerprints>",
+        r#"  <fingerprint pattern="^Added$">
+    <param pos="0" name="hw.vendor" value="Apple"/>
+  </fingerprint>
+</fingerprints>"#,
+    );
+    let moved = setup.recog.commit(&[(SSH, ssh.as_bytes())]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let mut mal = MAL.to_vec();
+    mal.push(("ABCDEF", "Apple, Inc."));
+    let (_dir, first) = latest(&setup, &mal, &[("recog", &moved)]);
+    let updated = update(setup.repo.path(), branch.path(), setup.cache.path(), &first)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        updated.paths,
+        [
+            "sources/ieee-ra/files/oui.csv",
+            "sources/ieee-ra/source.json",
+            "sources/recog/source.json"
+        ]
+    );
+    let moved_on = sources_of(branch.path());
+
+    // A week later the lists are the same but downloaded on another day,
+    // and recog has a commit past the candidate's pin that changes only a
+    // file the build does not read. The candidate keeps its date and pin,
+    // though both still differ from `main`.
+    let readme = setup.recog.commit(&[("README.md", b"Recog, again\n")]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let (_dir, mut again) = latest(&setup, &mal, &[("recog", &readme)]);
+    again.date = "2027-01-01".to_owned();
+    assert!(
+        update(setup.repo.path(), branch.path(), setup.cache.path(), &again)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(sources_of(branch.path()), moved_on);
+
+    // When something else moves, what the candidate already has stays, and
+    // the summary still compares with `main`.
+    let license = setup
+        .uap
+        .commit(&[("LICENSE", b"Copyright 2026 Google Inc.\n")]);
+    setup.uap.seed(setup.cache.path(), "uap-core");
+    let (_dir, mut third) = latest(&setup, &mal, &[("recog", &readme), ("uap-core", &license)]);
+    third.date = "2027-01-01".to_owned();
+    let updated = update(setup.repo.path(), branch.path(), setup.cache.path(), &third)
+        .unwrap()
+        .unwrap();
+    assert_eq!(updated.paths, ["sources/uap-core/source.json"]);
+    let read = |name: &str| -> Value {
+        let path = branch.path().join(format!("sources/{name}/source.json"));
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    assert_eq!(read("ieee-ra")["version"], "2026-12-25");
+    assert_eq!(read("recog")["version"], moved.as_str());
+    let summary = &updated.summary;
+    assert!(
+        summary.contains("| `ieee-ra` | `2026-12-18` | `2026-12-25` |"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("`recog`: 바뀐 파일 `xml/ssh_banners.xml`"),
+        "{summary}"
+    );
+    assert!(summary.contains("| `oui.jsonl` | 1 | 0 | 0 |"), "{summary}");
+}
+
+#[test]
+fn a_candidate_goes_back_to_main_when_the_latest_reads_as_main_does() {
+    let setup = setup();
+    let branch = tempfile::tempdir().unwrap();
+    copy_dir(setup.repo.path(), branch.path());
+    let ssh = SSH_XML.replace(
+        "</fingerprints>",
+        r#"  <fingerprint pattern="^Added$">
+    <param pos="0" name="hw.vendor" value="Apple"/>
+  </fingerprint>
+</fingerprints>"#,
+    );
+    let moved = setup.recog.commit(&[(SSH, ssh.as_bytes())]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let mut mal = MAL.to_vec();
+    mal.push(("ABCDEF", "Apple, Inc."));
+    let (_dir, first) = latest(&setup, &mal, &[("recog", &moved)]);
+    update(setup.repo.path(), branch.path(), setup.cache.path(), &first)
+        .unwrap()
+        .unwrap();
+
+    // Upstream takes both changes back, and uap-core changes its license.
+    let reverted = setup.recog.commit(&[(SSH, SSH_XML.as_bytes())]);
+    setup.recog.seed(setup.cache.path(), "recog");
+    let license = setup
+        .uap
+        .commit(&[("LICENSE", b"Copyright 2026 Google Inc.\n")]);
+    setup.uap.seed(setup.cache.path(), "uap-core");
+    let (_dir, mut back) = latest(
+        &setup,
+        &MAL,
+        &[("recog", &reverted), ("uap-core", &license)],
+    );
+    back.date = "2027-01-01".to_owned();
+    let updated = update(setup.repo.path(), branch.path(), setup.cache.path(), &back)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        updated.paths,
+        [
+            "sources/ieee-ra/files/oui.csv",
+            "sources/ieee-ra/source.json",
+            "sources/recog/source.json",
+            "sources/uap-core/source.json"
+        ]
+    );
+    // The copy is `main`'s again, and so are the date, digests and pin.
+    let oui = Path::new("sources/ieee-ra/files/oui.csv");
+    assert_eq!(
+        sources_of(branch.path())[oui],
+        sources_of(setup.repo.path())[oui]
+    );
+    let read = |root: &Path, name: &str| -> Value {
+        let path = root.join(format!("sources/{name}/source.json"));
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    for name in ["ieee-ra", "recog"] {
+        assert_eq!(
+            read(branch.path(), name),
+            read(setup.repo.path(), name),
+            "{name}"
+        );
+    }
+    assert_eq!(read(branch.path(), "uap-core")["version"], license.as_str());
+    let summary = &updated.summary;
+    assert!(!summary.contains("`ieee-ra` |"), "{summary}");
+    assert!(!summary.contains("`recog` |"), "{summary}");
+    assert!(!summary.contains(".jsonl` |"), "{summary}");
 }
 
 #[test]

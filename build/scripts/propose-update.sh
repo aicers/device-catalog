@@ -15,19 +15,29 @@
 # between, the files and the body may not be those of the branch, and this
 # fails without changing anything; the next run builds them again.
 #
+# BASE is the commit of `main` the update job built on. When no pull
+# request is open, the files were written into that commit, so the new
+# branch, NEW_BRANCH, is made from it, even if `main` has moved since:
+# the pull request then holds what was built and checked, and its body
+# describes it. A new pull request is opened from that branch.
+#
 # When a pull request is open, the files are committed on top of its
 # branch, which keeps every commit people added to it, and its body is
-# replaced. Otherwise a new branch, NEW_BRANCH, is made from the commit
-# checked out, and a new pull request opened from it. Nothing is ever
-# force-pushed, so a push to the branch after the check fails too.
+# replaced. Nothing is ever force-pushed, so a push to the branch after the
+# check fails too.
 #
 # Needs `gh` with GH_TOKEN, the repository in GH_REPO, the new branch's
-# name in NEW_BRANCH, and a checkout of `main` whose `origin` the token
-# may push to.
+# name in NEW_BRANCH, the commit in BASE, and a checkout that holds BASE
+# and whose `origin` the token may push to.
 set -euo pipefail
 
 dir="$1"
 title='chore(sources): update the pinned public sources'
+
+if ! [[ "${BASE}" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "BASE is \"${BASE}\", not a full commit hash" >&2
+  exit 1
+fi
 
 open="$("$(dirname "$0")/find-update-pr.sh")"
 if [ "${open}" != "${BUILT_ON}" ]; then
@@ -47,7 +57,7 @@ if [ -n "${open}" ]; then
 else
   number=""
   branch="${NEW_BRANCH}"
-  git checkout --quiet -b "${branch}"
+  git checkout --quiet -b "${branch}" "${BASE}^{commit}"
 fi
 
 while IFS= read -r path; do

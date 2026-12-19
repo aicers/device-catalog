@@ -27,6 +27,8 @@ fn path_with(dir: &Path) -> std::ffi::OsString {
 /// A `main` on a stand-in for GitHub, a checkout of it, and what the update
 /// job left.
 struct Propose {
+    /// The commit of `main` the update was built on.
+    base: String,
     origin: TempDir,
     work: TempDir,
     update: TempDir,
@@ -52,6 +54,7 @@ impl Propose {
             &["remote", "add", "origin", origin.path().to_str().unwrap()],
         );
         git(work.path(), &["push", "--quiet", "origin", "main"]);
+        let base = git(work.path(), &["rev-parse", "HEAD"]);
 
         let update = tempfile::tempdir().unwrap();
         fs::write(update.path().join("paths"), "sources/recog/source.json\n").unwrap();
@@ -76,6 +79,7 @@ fi
 "#,
         );
         Self {
+            base,
             origin,
             work,
             update,
@@ -100,6 +104,18 @@ fi
     /// The update was built on `built_on`, as `find-update-pr.sh` printed
     /// it then.
     fn run(&self, prs: &serde_json::Value, fail_list: bool, built_on: &str) -> (bool, String) {
+        self.run_on(prs, fail_list, built_on, &self.base)
+    }
+
+    /// Runs the script as [`Propose::run`] does, with the update built on
+    /// `base`, a commit of `main`.
+    fn run_on(
+        &self,
+        prs: &serde_json::Value,
+        fail_list: bool,
+        built_on: &str,
+        base: &str,
+    ) -> (bool, String) {
         let log = self.bin.path().join("log");
         let _ = fs::remove_file(&log);
         let output = Command::new(format!("{SCRIPTS}/propose-update.sh"))
@@ -112,6 +128,7 @@ fi
             .env("GH_REPO", "owner/repo")
             .env("NEW_BRANCH", "source-updates/42")
             .env("BUILT_ON", built_on)
+            .env("BASE", base)
             .output()
             .unwrap();
         let calls = fs::read_to_string(&log).unwrap_or_default();
@@ -194,6 +211,39 @@ fn without_an_open_update_a_new_pull_request_is_opened() {
             "pr create --repo owner/repo --base main --head source-updates/42 --title {TITLE} --body-file {update}/body.md"
         )
     );
+}
+
+#[test]
+fn a_new_pull_request_is_made_from_the_commit_the_update_was_built_on() {
+    let propose = Propose::new();
+    // `main` moves after the update was built: a table changed.
+    let dir = propose.work.path();
+    fs::create_dir_all(dir.join("tables")).unwrap();
+    fs::write(dir.join("tables/vendor_map.jsonl"), "{}\n").unwrap();
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "--quiet", "--message", "Map a name"]);
+    git(dir, &["push", "--quiet", "origin", "main"]);
+    let moved = git(dir, &["rev-parse", "HEAD"]);
+    assert_ne!(moved, propose.base);
+
+    let (succeeded, calls) = propose.run(&json!([]), false, "");
+    assert!(succeeded, "{calls}");
+    let log = propose.origin_log("source-updates/42");
+    assert_eq!(log.len(), 2, "{log:?}");
+    assert!(log[1].starts_with(&propose.base), "{log:?}");
+    assert_eq!(propose.origin_file("source-updates/42"), NEW.trim());
+    assert!(calls.contains("pr create"), "{calls}");
+}
+
+#[test]
+fn a_base_that_is_not_a_commit_hash_changes_nothing() {
+    let propose = Propose::new();
+    for base in ["", "main", "0123"] {
+        let (succeeded, calls) = propose.run_on(&json!([]), false, "", base);
+        assert!(!succeeded, "{base}");
+        assert!(calls.is_empty(), "{calls}");
+        assert_eq!(propose.origin_branches(), "main");
+    }
 }
 
 #[test]

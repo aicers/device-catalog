@@ -9,11 +9,18 @@
 //! - `recog` and `uap-core`: a file the converter reads, or a file with the
 //!   source's license. A new commit that changes neither is not taken.
 //!
-//! Both are judged against the sources of `main`. What is built and
-//! written is the candidate: the branch of the open update pull request,
-//! with every commit people added to it, or `main` when none is open. The
-//! summary compares the pack of `main` with the pack of the candidate as
-//! the pull request will hold it.
+//! What is built and written is the candidate: the branch of the open
+//! update pull request, with every commit people added to it, or `main`
+//! when none is open. Whether a source is written is judged against the
+//! candidate, so a run that finds what an earlier run already moved the
+//! candidate to leaves it, its date and its pin as they are. The summary
+//! judges against `main`: it compares the pack of `main` with the pack of
+//! the candidate as the pull request will hold it.
+//!
+//! A source moves to what the build reads of its latest version, under the
+//! first of these that reads the same: the candidate's version, which is
+//! then left as it is; `main`'s, which the candidate goes back to; or the
+//! latest, with the new date or commit.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -67,11 +74,11 @@ pub struct Updated {
 }
 
 /// How one source moves.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct SourceUpdate {
-    /// What changed in it, one line each, in Markdown.
+    /// What changed in it since `main`, one line each, in Markdown.
     notes: Vec<String>,
-    /// The files to write, relative to the repository.
+    /// The files of the candidate to write, relative to the repository.
     writes: Vec<(String, Vec<u8>)>,
 }
 
@@ -87,12 +94,12 @@ struct Built {
 const UA_LISTS: [&str; 3] = ["user_agent_parsers", "os_parsers", "device_parsers"];
 const UA_REGEXES: &str = "ua/regexes.json";
 
-/// Moves the sources to `latest` where that changes what the build reads,
-/// and returns what changed. Returns `None`, having written nothing, when
-/// nothing did.
+/// Moves the sources of the candidate to `latest` where that changes what
+/// the build reads, and returns what changed. Returns `None`, having
+/// written nothing, when the candidate already reads what `latest` holds.
 ///
-/// `base` is a checkout of `main`, against whose sources a change is
-/// judged. `candidate` is the checkout the updated sources are written
+/// `base` is a checkout of `main`, against whose sources the summary
+/// judges. `candidate` is the checkout the updated sources are written
 /// into and built from: the branch of the open update pull request, or
 /// `base` itself when none is open. A source file is written from the
 /// candidate's description of the source, so what people changed in it on
@@ -130,11 +137,11 @@ pub fn update(
         } else if !fetched_files(&source.name).is_empty() {
             update_fetched(source, into, cache, latest)?
         } else {
-            None
+            SourceUpdate::default()
         };
-        updates.extend(update);
+        updates.push(update);
     }
-    if updates.is_empty() {
+    if updates.iter().all(|update| update.writes.is_empty()) {
         return Ok(None);
     }
 
@@ -201,11 +208,12 @@ fn ua_parsers(bytes: &[u8]) -> Result<BTreeMap<String, BTreeMap<String, Vec<Valu
     Ok(lists)
 }
 
-/// Moves the IEEE copies to the lists of `latest` when one of them differs
-/// from `source`'s, the copy of `main`. Every copy that differs from
-/// `into`'s, the candidate's, is written, so that the candidate's copies
-/// and their digests agree.
-fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Option<SourceUpdate>> {
+/// Moves the IEEE copies of the candidate, `into`, to the lists of
+/// `latest`, unless it already has them. When those are the copies of
+/// `main`, `source`, the candidate goes back to `main`'s description; else
+/// it takes the date of `latest`. The notes say how the lists differ from
+/// `main`'s.
+fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<SourceUpdate> {
     let dir = latest
         .ieee
         .as_deref()
@@ -217,8 +225,7 @@ fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Option
     );
     let base = format!("{SOURCES_DIR}/{}", source.name);
     let mut notes = Vec::new();
-    let mut writes = Vec::new();
-    let mut files = Vec::new();
+    let mut copies = Vec::new();
     for registry in Registry::ALL {
         let file = registry.file();
         let path = dir.join(file);
@@ -240,26 +247,42 @@ fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Option
             registry.name(),
             old.len()
         );
-        files.push(SourceFile {
-            name: file.to_owned(),
-            sha256: sha256_hex(&copy),
-        });
         if copy != *current {
             notes.push(ieee_note(registry, &old, &kept));
         }
+        copies.push((file, copy));
+    }
+
+    let mut writes = Vec::new();
+    if copies
+        .iter()
+        .all(|(file, copy)| into.copies.get(*file) == Some(copy))
+    {
+        return Ok(SourceUpdate { notes, writes });
+    }
+    let (version, files) = if notes.is_empty() {
+        (source.version.as_str(), source.files.clone())
+    } else {
+        let mut files: Vec<_> = copies
+            .iter()
+            .map(|(file, copy)| SourceFile {
+                name: (*file).to_owned(),
+                sha256: sha256_hex(copy),
+            })
+            .collect();
+        files.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+        (latest.date.as_str(), files)
+    };
+    for (file, copy) in copies {
         if into.copies.get(file) != Some(&copy) {
             writes.push((format!("{base}/{COPIES_DIR}/{file}"), copy));
         }
     }
-    if notes.is_empty() {
-        return Ok(None);
-    }
-    files.sort_unstable_by(|a, b| a.name.cmp(&b.name));
     let description = into
-        .description(&latest.date, files)
+        .description(version, files)
         .context("writing source.json")?;
     writes.push((format!("{base}/{DESCRIPTION}"), description));
-    Ok(Some(SourceUpdate { notes, writes }))
+    Ok(SourceUpdate { notes, writes })
 }
 
 /// Says how a list changed: its rows, and its prefixes added, removed and
@@ -297,12 +320,17 @@ fn ieee_note(registry: Registry, old: &[ieee::Assignment], new: &[ieee::Assignme
     )
 }
 
+/// Moves the pin of the candidate, `into`, to the latest commit of a
+/// fetched source, unless what the build reads there is what it reads at
+/// the candidate's pin. When it is what it reads at `main`'s, `source`'s,
+/// the candidate goes back to that pin. The notes say which files differ
+/// from `main`'s.
 fn update_fetched(
     source: &Source,
     into: &Source,
     cache: &Path,
     latest: &Latest,
-) -> Result<Option<SourceUpdate>> {
+) -> Result<SourceUpdate> {
     let commit = latest
         .commits
         .get(&source.name)
@@ -312,23 +340,25 @@ fn update_fetched(
         "the latest commit of {} is {commit:?}, not a full commit hash",
         source.name
     );
-    if *commit == source.version {
-        return Ok(None);
-    }
     let read = fetched_files(&source.name);
     let licenses = license_files(&source.name);
     let paths: Vec<_> = read.iter().chain(licenses).copied().collect();
-    let old = fetch_source(cache, source, &paths)?;
-    let mut moved = source.clone();
-    moved.version.clone_from(commit);
-    let new = fetch_source(cache, &moved, &paths)?;
+    let at = |described: &Source, version: &str| {
+        let mut moved = described.clone();
+        version.clone_into(&mut moved.version);
+        fetch_source(cache, &moved, &paths)
+    };
+    let new = at(source, commit)?;
+    let old = if *commit == source.version {
+        new.clone()
+    } else {
+        at(source, &source.version)?
+    };
+
     let changed: Vec<_> = paths
         .iter()
         .filter(|path| old.get(**path) != new.get(**path))
         .collect();
-    if changed.is_empty() {
-        return Ok(None);
-    }
     let mut notes = Vec::new();
     let read_changed: Vec<_> = changed.iter().filter(|path| read.contains(path)).collect();
     if !read_changed.is_empty() {
@@ -350,16 +380,30 @@ fn update_fetched(
             source.name
         ));
     }
-    let description = into
-        .description(commit, into.files.clone())
-        .context("writing source.json")?;
-    Ok(Some(SourceUpdate {
-        notes,
-        writes: vec![(
+
+    let kept = if into.version == *commit {
+        true
+    } else if into.version == source.version && into.url == source.url {
+        old == new
+    } else {
+        at(into, &into.version)? == new
+    };
+    let pin = if changed.is_empty() {
+        &source.version
+    } else {
+        commit
+    };
+    let mut writes = Vec::new();
+    if !kept && into.version != *pin {
+        let description = into
+            .description(pin, into.files.clone())
+            .context("writing source.json")?;
+        writes.push((
             format!("{SOURCES_DIR}/{}/{DESCRIPTION}", source.name),
             description,
-        )],
-    }))
+        ));
+    }
+    Ok(SourceUpdate { notes, writes })
 }
 
 fn code_list<'a>(items: impl Iterator<Item = &'a str>) -> String {

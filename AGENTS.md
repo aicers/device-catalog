@@ -739,13 +739,19 @@ Where the crate handles key material or secrets:
   download date alone change nothing. When an update pull request is open
   (`build/scripts/find-update-pr.sh`), the updated sources are written
   into, and built on, the head of its branch with the commits people added
-  to it (`--into`); otherwise into `main`. It builds a pack from the
+  to it (`--into`); otherwise into the commit of `main` the run started
+  from. Whether a source is written is judged against that candidate: one
+  whose files the build reads are already those of the latest version
+  keeps its pin or its IEEE copies and date, and one whose latest version
+  reads as `main`'s goes back to `main`'s. It builds a pack from the
   sources of `main` and one from that candidate, and fails, opening and
   changing no pull request, when a source cannot be fetched, a list is not
   whole or shrinks under 90% of its copy, or a build fails.
 - `build/scripts/propose-update.sh` then opens a pull request titled
   `chore(sources): update the pinned public sources` from a new branch
-  `source-updates/<run id>`, or, when one it opened is still open, commits
+  `source-updates/<run id>`, made from the commit of `main` the update was
+  built on even when `main` has moved since, or, when one it opened is
+  still open, commits
   on top of that branch, never force-pushing, so commits people added to
   it stay, and replaces its body. It changes nothing, and fails, when the
   open update pull request or the head of its branch is no longer the one
