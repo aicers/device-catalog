@@ -1,0 +1,90 @@
+name: Release
+
+# Builds, signs and publishes the pack of a `vYYYYMMDD.N` tag.
+#
+# The one workflow that may use the `release` environment, which holds the
+# signing key and which only a run on a `v*` tag may deploy to. No other
+# trigger belongs here, and no other workflow names the environment or the
+# key; `build/tests/integration/workflows.rs` fails when one does.
+
+on:
+  push:
+    tags: ["v*"]
+
+# One at a time, so that two tags cannot both pass the "newer than every
+# release" check before either is published.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      # Creates the release.
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      - name: Build the build tool
+        run: cargo build --release --locked
+
+      # Fails for a tag that is not `vYYYYMMDD.N`, a date that does not
+      # exist, and a version that is not newer than every release.
+      - name: Check the version and find the previous one
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          build/scripts/list-releases.sh > dist/releases.txt
+          version="$(target/release/device-catalog release-version \
+            --tag "${TAG}" --releases dist/releases.txt)"
+          previous="$(target/release/device-catalog previous-release \
+            --releases dist/releases.txt --before "${version}")"
+          if [ -n "${previous}" ]; then
+            build/scripts/fetch-pack.sh "${previous}" dist/previous
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "previous=${previous}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build the pack
+        id: pack
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          pack="$(target/release/device-catalog build --version "${VERSION}" \
+            ${PREVIOUS:+--previous "dist/previous/device-catalog-${PREVIOUS}.tar.zst"})"
+          echo "path=${pack}" >> "${GITHUB_OUTPUT}"
+      - name: Keep the list of dropped source rules
+        uses: actions/upload-artifact@v7
+        with:
+          name: dropped
+          path: dist/dropped.jsonl
+
+      # The one step that sees the key. Fails when it is not set.
+      - name: Sign the pack
+        env:
+          DEVICE_CATALOG_SIGNING_KEY: ${{ secrets.DEVICE_CATALOG_SIGNING_KEY }}
+          PACK: ${{ steps.pack.outputs.path }}
+        run: target/release/device-catalog sign "${PACK}"
+
+      - name: Publish the pack with its signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PACK: ${{ steps.pack.outputs.path }}
+        run: build/scripts/publish-release.sh "${VERSION}" "${PACK}"

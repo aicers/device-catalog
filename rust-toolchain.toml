@@ -1,0 +1,5 @@
+# Part of what makes a pack reproducible, so it names an exact release.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

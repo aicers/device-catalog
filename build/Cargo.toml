@@ -1,0 +1,32 @@
+[package]
+name = "device-catalog-build"
+version = "0.0.0"
+description = "Checks the classification tables and builds, signs and compares packs"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "device-catalog"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.23"
+clap = { version = "4", features = ["derive"] }
+ed25519-dalek = { version = "3", features = ["zeroize"] }
+# Calendar dates and RFC 3339 times; the standard library has neither.
+jiff = { version = "1", default-features = false, features = ["std"] }
+# The crate REview compiles the pack's patterns with.
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tar = { version = "0.4", default-features = false }
+# Builds its bundled libzstd, so Cargo.lock pins the compressor too.
+zstd = { version = "0.14", default-features = false }
+
+[dev-dependencies]
+# Reads the workflow files in `tests/integration/workflows.rs`.
+serde-saphyr = "3"
+tempfile = "3"

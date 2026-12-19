@@ -1,0 +1,8 @@
+{"kind":"os_family","value":"windows","display":"Windows"}
+{"kind":"os_family","value":"macos","display":"macOS"}
+{"kind":"os_family","value":"ios","display":"iOS"}
+{"kind":"os_family","value":"android","display":"Android"}
+{"kind":"os_family","value":"linux","display":"Linux"}
+{"kind":"os_family","value":"bsd","display":"BSD"}
+{"kind":"os_family","value":"chromeos","display":"ChromeOS"}
+{"kind":"os_family","value":"embedded","display":"Embedded"}

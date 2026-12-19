@@ -14,11 +14,39 @@ The repository, the pack format and the release are specified in
 aicers/taco RFC 0052 (`rfcs/0052-dai-classification-roles.md`),
 section 4.2.
 
+## Layout
+
+- `sources/`: the public sources, each with its pinned version, notice and
+  license
+- `tables/`: the tables written here
+- `build/`: the build, which checks the tables and makes, signs and
+  compares packs
+- `docs/FORMAT.md`: every file and cell of a pack, a table and a source
+
+To check the tables and build a pack into `dist/`:
+
+```sh
+cargo run --locked -- check
+cargo run --locked -- build
+```
+
+`changes.json` compares the pack with the previous release only when
+`build` is given that release's pack, as `--previous <pack>`. CI and the
+release job find the pack and pass it. `build` never looks for a release
+itself: run as above, it skips the comparison and lists every rule as
+added.
+
 ## Releases
 
 Each release is one pack version, tagged `vYYYYMMDD.N`. Its assets are
 `device-catalog-<version>.tar.zst` and its signature
 `device-catalog-<version>.tar.zst.sig`.
+
+Push one `v*` tag at a time, and wait for its release to finish before
+pushing the next. Releases run one by one and only one can wait, so a tag
+pushed while another is waiting replaces it. The replaced version is not
+released, and once a newer version is out, running it again fails because
+it is no longer newer than every release.
 
 ## License
 

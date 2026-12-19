@@ -1,0 +1,508 @@
+//! The hand-written tables, the rules converted from sources, and the
+//! checks both must pass.
+
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    fs,
+    path::Path,
+};
+
+use serde::Serialize;
+
+use crate::{
+    pack::to_jsonl,
+    problem::{Location, Problem, Problems},
+    rows::{NormalizeKind, NormalizeRow, ProductRow, Rule, RuleFile, parse_exact},
+    sources::{self, Source},
+    vocab::{OsFamily, is_product},
+};
+
+const TABLES_DIR: &str = "tables";
+const NORMALIZE: &str = "normalize.jsonl";
+const PRODUCTS: &str = "products.jsonl";
+const EOL: &str = "eol.jsonl";
+
+/// The rule files that are also hand-written tables. The rest come from
+/// sources alone.
+const RULE_TABLES: [RuleFile; 6] = [
+    RuleFile::Dhcp,
+    RuleFile::Syn,
+    RuleFile::Ssdp,
+    RuleFile::Mdns,
+    RuleFile::Roles,
+    RuleFile::UaMap,
+];
+
+/// A value and the place it was read from.
+#[derive(Clone, Debug)]
+pub(crate) struct Located<T> {
+    pub(crate) location: Location,
+    pub(crate) value: T,
+}
+
+/// What the repository holds: its tables and its pinned sources.
+#[derive(Debug)]
+pub struct Catalog {
+    pub(crate) rules: Vec<Located<Rule>>,
+    pub(crate) normalize: Vec<Located<NormalizeRow>>,
+    pub(crate) products: Vec<Located<ProductRow>>,
+    pub(crate) sources: Vec<Source>,
+}
+
+/// A rule converted from a public source.
+#[derive(Clone, Debug)]
+pub struct SourceRule {
+    /// What the source calls the rule.
+    pub name: String,
+    pub rule: Rule,
+}
+
+/// The outcome of converting one source.
+#[derive(Clone, Debug)]
+pub struct Converted {
+    /// The source's name in `sources/`.
+    pub source: String,
+    pub rules: Vec<SourceRule>,
+    /// What the conversion itself left out.
+    pub dropped: Vec<Dropped>,
+}
+
+/// An entry of the dropped list: a source rule left out of the pack, or
+/// one of its cells left empty.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct Dropped {
+    pub source: String,
+    pub rule: String,
+    /// The emptied cell. Not there when the whole rule was dropped.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+    pub reason: String,
+}
+
+impl Dropped {
+    /// Writes the dropped list, one entry to a line.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if an entry cannot be written as JSON.
+    pub fn to_jsonl(entries: &[Self]) -> anyhow::Result<Vec<u8>> {
+        to_jsonl(entries.iter())
+    }
+}
+
+impl Catalog {
+    /// Reads and checks the tables and sources of the repository at
+    /// `root`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the problems found. One in a row of a table has its file and
+    /// line. One with no row to point to, such as a problem under
+    /// `sources/`, a missing or unknown file or a missing `os_family` row,
+    /// has only the file or directory.
+    ///
+    /// These are not always all the problems there are: what the rows say
+    /// is checked only when every table and source could be read and parsed.
+    pub fn load(root: &Path) -> Result<Self, Problems> {
+        let mut problems = Vec::new();
+        check_table_names(root, &mut problems);
+
+        let mut rules = Vec::new();
+        for file in RULE_TABLES {
+            rules.extend(read_table(root, file.name(), &mut problems, |row| {
+                Rule::parse(file, row)
+            }));
+        }
+        let normalize = read_table(root, NORMALIZE, &mut problems, parse_exact);
+        let products = read_table(root, PRODUCTS, &mut problems, parse_exact);
+        let eol: Vec<Located<serde_json::Value>> =
+            read_table(root, EOL, &mut problems, parse_exact);
+        for row in eol {
+            problems.push(Problem::new(row.location, "this table takes no rows yet"));
+        }
+        let sources = sources::load(root, &mut problems);
+        // A row that could not be read would make the checks below blame
+        // the rows that refer to it.
+        Problems::check(problems)?;
+
+        let catalog = Self {
+            rules,
+            normalize,
+            products,
+            sources,
+        };
+        let mut problems = Vec::new();
+        for rule in &catalog.rules {
+            let messages = rule
+                .value
+                .evidence_problems(|name| catalog.has_source(name));
+            problems.extend(at(&rule.location, messages));
+            if let Err(error) = rule.value.compile() {
+                problems.push(Problem::new(rule.location.clone(), error.to_string()));
+            }
+        }
+        catalog.check_products(&mut problems);
+        let names = Names::collect(&catalog.normalize, &mut problems);
+        check_rules(&catalog.rules, &names, &mut problems);
+        for row in &catalog.products {
+            if !names.products.contains(row.value.product.as_str()) {
+                problems.push(Problem::new(
+                    row.location.clone(),
+                    missing_name("product", &row.value.product),
+                ));
+            }
+        }
+        Problems::check(problems)?;
+        Ok(catalog)
+    }
+
+    fn has_source(&self, name: &str) -> bool {
+        self.sources.iter().any(|source| source.name == name)
+    }
+
+    fn check_products(&self, problems: &mut Vec<Problem>) {
+        let mut seen = HashMap::new();
+        for row in &self.products {
+            let ProductRow { source, name, .. } = &row.value;
+            if !self.has_source(source) {
+                problems.push(Problem::new(
+                    row.location.clone(),
+                    format!("source {source:?} is not in sources/"),
+                ));
+            }
+            if name.trim().is_empty() {
+                problems.push(Problem::new(row.location.clone(), "`name` is empty"));
+            }
+            if let Some(first) = seen.insert((source, name), &row.location) {
+                problems.push(Problem::new(
+                    row.location.clone(),
+                    format!("{source:?} {name:?} is already mapped at {first}"),
+                ));
+            }
+        }
+    }
+
+    /// Merges the hand-written rules with the rules converted from
+    /// sources, and checks the whole.
+    ///
+    /// A source rule whose regular expression does not compile is dropped;
+    /// a hand-written one never gets this far. Rules come back in `id`
+    /// order, so the order a source lists them in does not matter.
+    pub(crate) fn merge(
+        &self,
+        converted: Vec<Converted>,
+    ) -> Result<(Vec<Rule>, Vec<Dropped>), Problems> {
+        let mut problems = Vec::new();
+        let mut rules = self.rules.clone();
+        let mut dropped = Vec::new();
+        for Converted {
+            source,
+            rules: source_rules,
+            dropped: left_out,
+        } in converted
+        {
+            if !self.has_source(&source) {
+                problems.push(Problem::file(
+                    format!("sources/{source}"),
+                    "rules were converted from a source that is not there",
+                ));
+            }
+            dropped.extend(left_out);
+            for SourceRule { name, rule } in source_rules {
+                match rule.compile() {
+                    Ok(_) => rules.push(Located {
+                        location: Location::SourceRule {
+                            source: source.clone(),
+                            rule: name,
+                        },
+                        value: rule,
+                    }),
+                    Err(error) => dropped.push(Dropped {
+                        source: source.clone(),
+                        rule: name,
+                        field: None,
+                        reason: error.to_string(),
+                    }),
+                }
+            }
+        }
+
+        let names = Names::collect(&self.normalize, &mut problems);
+        check_rules(&rules, &names, &mut problems);
+        Problems::check(problems)?;
+
+        let mut rules: Vec<_> = rules.into_iter().map(|rule| rule.value).collect();
+        rules.sort_unstable_by(|a, b| a.id().cmp(b.id()));
+        dropped.sort_unstable();
+        Ok((rules, dropped))
+    }
+}
+
+fn at(location: &Location, messages: Vec<String>) -> impl Iterator<Item = Problem> {
+    messages
+        .into_iter()
+        .map(|message| Problem::new(location.clone(), message))
+}
+
+fn missing_name(kind: &str, value: &str) -> String {
+    format!("{kind} {value:?} is not in {NORMALIZE}")
+}
+
+/// Refuses files in `tables/` the build does not read, so that a
+/// misspelled name is not silently left out of the pack. A missing table
+/// is reported where it is read.
+fn check_table_names(root: &Path, problems: &mut Vec<Problem>) {
+    let entries = match sources::list_dir(&root.join(TABLES_DIR)) {
+        Ok(entries) => entries,
+        Err(error) => {
+            problems.push(Problem::file(TABLES_DIR, error.to_string()));
+            return;
+        }
+    };
+    let known: BTreeSet<_> = RULE_TABLES
+        .iter()
+        .map(|file| file.name())
+        .chain([NORMALIZE, PRODUCTS, EOL])
+        .collect();
+    for name in entries.keys().filter(|name| !known.contains(name.as_str())) {
+        problems.push(Problem::file(
+            format!("{TABLES_DIR}/{name}"),
+            "not a table of the format",
+        ));
+    }
+}
+
+fn read_table<T>(
+    root: &Path,
+    name: &str,
+    problems: &mut Vec<Problem>,
+    parse: impl Fn(&[u8]) -> serde_json::Result<T>,
+) -> Vec<Located<T>> {
+    let file = format!("{TABLES_DIR}/{name}");
+    let bytes = match fs::read(root.join(&file)) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            problems.push(Problem::file(file, error.to_string()));
+            return Vec::new();
+        }
+    };
+    let mut rows = Vec::new();
+    for (index, line) in lines(&bytes).enumerate() {
+        let location = Location::Line {
+            file: file.clone(),
+            line: index + 1,
+        };
+        if line.trim_ascii().is_empty() {
+            problems.push(Problem::new(location, "the line is blank"));
+            continue;
+        }
+        match parse(line) {
+            Ok(value) => rows.push(Located { location, value }),
+            Err(error) => {
+                // serde_json counts lines inside the row, which is always 1.
+                let message = error.to_string();
+                let message = message.replace(" at line 1 column ", " at column ");
+                problems.push(Problem::new(location, message));
+            }
+        }
+    }
+    rows
+}
+
+/// Returns the lines of a `.jsonl` file. The last newline ends the last
+/// line and does not start another.
+pub(crate) fn lines(bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
+    bytes
+        .split_inclusive(|byte| *byte == b'\n')
+        .map(|line| line.strip_suffix(b"\n").unwrap_or(line))
+}
+
+/// The names `normalize.jsonl` defines.
+struct Names<'a> {
+    /// Each OS name with its family.
+    os_names: BTreeMap<&'a str, OsFamily>,
+    /// Each OS name with a version of it.
+    os_versions: BTreeSet<(&'a str, &'a str)>,
+    vendors: BTreeSet<&'a str>,
+    products: BTreeSet<&'a str>,
+}
+
+impl<'a> Names<'a> {
+    fn collect(rows: &'a [Located<NormalizeRow>], problems: &mut Vec<Problem>) -> Self {
+        let mut names = Self {
+            os_names: BTreeMap::new(),
+            os_versions: BTreeSet::new(),
+            vendors: BTreeSet::new(),
+            products: BTreeSet::new(),
+        };
+        let mut families = BTreeSet::new();
+        let mut seen = HashMap::new();
+        for Located { location, value } in rows {
+            problems.extend(at(location, normalize_problems(value)));
+            let key = (value.kind, value.os_name.as_deref(), value.value.as_str());
+            if let Some(first) = seen.insert(key, location) {
+                problems.push(Problem::new(
+                    location.clone(),
+                    format!("{:?} is already defined at {first}", value.value),
+                ));
+            }
+            match value.kind {
+                NormalizeKind::OsFamily => {
+                    families.insert(value.value.as_str());
+                }
+                NormalizeKind::OsName => {
+                    if let Some(family) = value.family {
+                        names.os_names.insert(&value.value, family);
+                    }
+                }
+                NormalizeKind::OsVersion => {
+                    if let Some(os_name) = &value.os_name {
+                        names.os_versions.insert((os_name, &value.value));
+                    }
+                }
+                NormalizeKind::Vendor => {
+                    names.vendors.insert(&value.value);
+                }
+                NormalizeKind::Product => {
+                    names.products.insert(&value.value);
+                }
+            }
+        }
+        for family in OsFamily::ALL {
+            if !families.contains(family.as_str()) {
+                problems.push(Problem::file(
+                    format!("{TABLES_DIR}/{NORMALIZE}"),
+                    format!("no `os_family` row for {:?}", family.as_str()),
+                ));
+            }
+        }
+        for Located { location, value } in rows {
+            if let (NormalizeKind::OsVersion, Some(os_name)) = (value.kind, &value.os_name)
+                && !names.os_names.contains_key(os_name.as_str())
+            {
+                problems.push(Problem::new(
+                    location.clone(),
+                    missing_name("OS name", os_name),
+                ));
+            }
+        }
+        names
+    }
+}
+
+/// Returns what is wrong with a `normalize.jsonl` row taken by itself.
+fn normalize_problems(row: &NormalizeRow) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut require = |holds: bool, message: &str| {
+        if !holds {
+            problems.push(message.to_owned());
+        }
+    };
+    require(
+        !row.value.is_empty() && row.value.trim() == row.value,
+        "`value` is empty or has spaces around it",
+    );
+    require(
+        (row.kind == NormalizeKind::OsName) == row.family.is_some(),
+        "`family` is required on an `os_name` row and only there",
+    );
+    require(
+        (row.kind == NormalizeKind::OsVersion) == row.os_name.is_some(),
+        "`os_name` is required on an `os_version` row and only there",
+    );
+    require(
+        row.display
+            .as_ref()
+            .is_none_or(|text| !text.trim().is_empty()),
+        "`display` is empty",
+    );
+    match row.kind {
+        NormalizeKind::OsFamily => {
+            require(
+                OsFamily::ALL
+                    .iter()
+                    .any(|family| family.as_str() == row.value),
+                &format!("{:?} is not an OS family", row.value),
+            );
+            require(
+                row.display.is_some(),
+                "`display` is required on an `os_family` row",
+            );
+        }
+        NormalizeKind::Product => require(
+            is_product(&row.value),
+            "a product must have the form vendor:product",
+        ),
+        NormalizeKind::OsName | NormalizeKind::OsVersion | NormalizeKind::Vendor => {}
+    }
+    problems
+}
+
+/// Checks rules by themselves, against each other and against the names.
+/// Whether their regular expressions compile is checked before this.
+fn check_rules(rules: &[Located<Rule>], names: &Names<'_>, problems: &mut Vec<Problem>) {
+    let mut seen = HashMap::new();
+    for Located { location, value } in rules {
+        problems.extend(at(location, value.problems()));
+        if let Some(first) = seen.insert(value.id(), location) {
+            problems.push(Problem::new(
+                location.clone(),
+                format!("id {:?} is already used at {first}", value.id()),
+            ));
+        }
+        problems.extend(at(location, name_problems(value, names)));
+        if let Rule::Ssh(rule) = value
+            && let Some(group) = rule.version_group
+            && let Ok(Some(regex)) = value.compile()
+            && !(1..regex.captures_len()).contains(&group)
+        {
+            problems.push(Problem::new(
+                location.clone(),
+                format!("`version_group` {group} is not a capture group of `pattern`"),
+            ));
+        }
+    }
+}
+
+/// Returns which names a rule uses against `normalize.jsonl`.
+fn name_problems(rule: &Rule, names: &Names<'_>) -> Vec<String> {
+    let mut problems = Vec::new();
+    if let Some(vendor) = rule.vendor()
+        && !names.vendors.contains(vendor)
+    {
+        problems.push(missing_name("vendor", vendor));
+    }
+    if let Some(product) = rule.product()
+        && !names.products.contains(product)
+    {
+        problems.push(missing_name("product", product));
+    }
+    let Some(result) = rule.result() else {
+        return problems;
+    };
+    match (&result.os_name, &result.os_version) {
+        (None, Some(_)) => problems.push("`os_version` needs an `os_name`".to_owned()),
+        (Some(os_name), os_version) => match names.os_names.get(os_name.as_str()) {
+            None => problems.push(missing_name("OS name", os_name)),
+            Some(family) => {
+                if result.os_family.is_some_and(|given| given != *family) {
+                    problems.push(format!(
+                        "`os_family` is not the family of {os_name:?}, which is {:?}",
+                        family.as_str()
+                    ));
+                }
+                if let Some(version) = os_version
+                    && !names
+                        .os_versions
+                        .contains(&(os_name.as_str(), version.as_str()))
+                {
+                    problems.push(format!(
+                        "{version:?} is not a version of {os_name:?} in {NORMALIZE}"
+                    ));
+                }
+            }
+        },
+        (None, None) => {}
+    }
+    problems
+}
