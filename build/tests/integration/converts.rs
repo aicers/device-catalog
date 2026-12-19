@@ -196,8 +196,8 @@ pub(crate) const MDNS_XML: &str = r#"<?xml version="1.0"?>
 "#;
 
 /// Recog's HTTP servers: fingerprints of UPnP devices as Recog writes them
-/// (BSD-2-Clause, Rapid7), one for each case, and two that are not of a
-/// UPnP device.
+/// (BSD-2-Clause, Rapid7), one for each case, two that are not of a UPnP
+/// device, and one whose pattern has `upnp` in another case.
 pub(crate) const HTTP_XML: &str = r#"<?xml version='1.0' encoding='UTF-8'?>
 <fingerprints matches="http_header.server" protocol="http">
   <fingerprint pattern="^Transmission$">
@@ -211,6 +211,12 @@ pub(crate) const HTTP_XML: &str = r#"<?xml version='1.0' encoding='UTF-8'?>
     <example>HP-ChaiSOE/1.0</example>
     <param pos="0" name="hw.vendor" value="HP"/>
     <param pos="0" name="hw.device" value="Printer"/>
+  </fingerprint>
+  <fingerprint pattern="^sonos upnp/([\d.]+)$">
+    <description>Not taken: `upnp` is not `UPnP`, though the rule would give a result</description>
+    <example>sonos upnp/1.0</example>
+    <param pos="0" name="hw.vendor" value="Sonos"/>
+    <param pos="0" name="hw.device" value="Network Audio"/>
   </fingerprint>
   <fingerprint pattern="(?i)^Linux UPnP/1.0 Sonos/([\d\.\-a-z]+) \(ZP(S?\d+)\)$">
     <description>Sonos PLAY</description>
@@ -941,14 +947,17 @@ fn families_no_sample_shows_are_refused() {
 fn upnp_http_server_fingerprints_become_ssdp_rules() {
     let (pack, dropped) = built(&repo(), &default_inputs());
     let ssdp = by_pattern(&pack, "ssdp.jsonl");
-    // Only the fingerprints whose pattern has `UPnP` are taken, and the
-    // others are not listed as left out either.
+    // Only the fingerprints whose pattern has `UPnP`, in that case, are
+    // taken, and the others are not listed as left out either.
     assert!(!ssdp.contains_key("^Transmission$"));
     assert!(!ssdp.contains_key(r"^HP-ChaiSOE/1\.0$"));
+    assert!(!ssdp.contains_key(r"^sonos upnp/([\d.]+)$"));
     assert!(
         dropped
             .iter()
-            .all(|entry| !entry.rule.contains("Transmission") && !entry.rule.contains("ChaiSOE")),
+            .all(|entry| !entry.rule.contains("Transmission")
+                && !entry.rule.contains("ChaiSOE")
+                && !entry.rule.contains("sonos upnp")),
         "{dropped:#?}"
     );
 
@@ -1019,7 +1028,7 @@ fn upnp_http_server_fingerprints_become_ssdp_rules() {
         assert!(pattern.is_match(camera), "{rule}");
     }
 
-    // Seven of the ten fingerprints are of UPnP devices: one gives nothing.
+    // Seven of the eleven fingerprints are of UPnP devices: one gives nothing.
     assert_eq!(ssdp.len(), 7);
 }
 

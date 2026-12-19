@@ -483,6 +483,43 @@ fn names_outside_the_normalize_table_are_refused() {
 }
 
 #[test]
+fn mapping_rows_outside_the_normalize_table_are_refused() {
+    let vendors = [
+        json!({"source": "sample", "name": "Apple", "vendor": "Apple"}),
+        json!({"source": "sample", "name": "Acme Corp.", "vendor": "Acme"}),
+    ];
+    let oses = [
+        json!({"source": "sample", "os.vendor": "Ubuntu", "os.product": "Linux", "os_family": "linux",
+            "os_name": "Ubuntu"}),
+        json!({"source": "sample", "os.vendor": "Debian", "os.product": "Linux", "os_family": "linux",
+            "os_name": "Debian"}),
+    ];
+    for (table, rows, reason) in [
+        (
+            "vendor_map",
+            &vendors,
+            r#"vendor "Acme" is not in normalize.jsonl"#,
+        ),
+        (
+            "os_map",
+            &oses,
+            r#"OS name "Debian" is not in normalize.jsonl"#,
+        ),
+    ] {
+        let repo = Repo::new();
+        repo.table(table, &rows[..1]);
+        assert_eq!(repo.problems(), [""; 0], "{table}");
+        repo.table(table, rows);
+        let problems = repo.problems();
+        let problem = format!("tables/{table}.jsonl:2: {reason}");
+        assert!(
+            problems.iter().any(|found| found.starts_with(&problem)),
+            "expected {problem:?}, got {problems:#?}"
+        );
+    }
+}
+
+#[test]
 fn hand_written_patterns_must_compile() {
     for (table, cell) in [
         ("dhcp", "class_id"),
