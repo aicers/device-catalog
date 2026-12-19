@@ -42,6 +42,12 @@ Each release is one pack version, tagged `vYYYYMMDD.N`. Its assets are
 `device-catalog-<version>.tar.zst` and its signature
 `device-catalog-<version>.tar.zst.sig`.
 
+Push one `v*` tag at a time, and wait for its release to finish before
+pushing the next. Releases run one by one and only one can wait, so a tag
+pushed while another is waiting replaces it. The replaced version is not
+released, and once a newer version is out, running it again fails because
+it is no longer newer than every release.
+
 ## License
 
 Apache License 2.0. The pack's `NOTICE` carries the notices and licenses

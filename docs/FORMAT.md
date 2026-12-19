@@ -16,6 +16,9 @@ Otherwise it names what it is about:
 A `?` after a cell's name means that the cell may be left out. `null` is
 not a way to leave one out. A cell this document does not list is refused.
 
+Below, text that is "not empty" has at least one character, and text that
+is "not blank" has at least one that is not whitespace.
+
 ## Names, versions and signatures
 
 - The pack is `device-catalog-<version>.tar.zst`, and its signature is
@@ -48,7 +51,9 @@ rows.
   `iot_candidate`
 - `grade`, how far a rule's result can be trusted: `high`, `medium`,
   `low`
-- A product has the form `vendor:product`, as in `openbsd:openssh`.
+- A product has the form `vendor:product`, as in `openbsd:openssh`. It has
+  exactly one colon, and the part on either side of it is not empty and
+  has no whitespace around it.
 - `result` is
   `{ device_type?, os_family?, os_name?, os_version?, vendor? }`, with at
   least one cell. The names in it must be in `normalize.jsonl`:
@@ -58,10 +63,10 @@ rows.
 
 ### Rules
 
-A rule is a row with an `id`, which no other rule of the pack has,
-whatever its file. An `id` stays with its rule from one version to the
-next, because `changes.json` tells rules apart by it. Rules are written
-in `id` order.
+A rule is a row with an `id`, which is not blank and which no other rule
+of the pack has, whatever its file. An `id` stays with its rule from one
+version to the next, because `changes.json` tells rules apart by it.
+Rules are written in `id` order.
 
 An optional condition that is not there is not compared. Regular
 expressions are those of the Rust `regex` crate with its default settings,
@@ -82,8 +87,8 @@ A MAC address prefix and the vendor it belongs to.
 A DHCP client fingerprint.
 
 - `id`
-- `param_req_list`: option 55, as a list of option numbers in the order
-  sent; not empty
+- `param_req_list`: option 55, as a list of option numbers from 0 to 255
+  in the order sent; not empty
 - `class_id?`: a regular expression for option 60
 - `client_id_type?`: the type of option 61, 0 to 255
 - `client_arch?`: option 93, as a list of numbers from 0 to 65535; not
@@ -102,8 +107,8 @@ A DHCP client fingerprint.
 At least one of `service` and `txt_key` is there.
 
 - `id`
-- `service?`: a service name
-- `txt_key?`: the key of a TXT record
+- `service?`: a service name; not empty
+- `txt_key?`: the key of a TXT record; not empty
 - `pattern?`: a regular expression for the value of `txt_key`. There
   exactly when `txt_key` is.
 - `result`, `grade`
@@ -115,10 +120,11 @@ A fingerprint of a TCP SYN.
 - `id`
 - `ttl`: the initial TTL, 64, 128 or 255
 - `df`: whether the Don't Fragment bit is set
-- `window`: the window size
-- `window_scale?`, `mss?`: the values of those TCP options
-- `options`: the TCP option kinds in the order sent; empty when there are
-  none
+- `window`: the window size, 0 to 65535
+- `window_scale?`: the value of that TCP option, 0 to 255
+- `mss?`: the value of that TCP option, 0 to 65535
+- `options`: the TCP option kinds, from 0 to 255, in the order sent; empty
+  when there are none
 - `result`, `grade`
 
 #### `ssh.jsonl`
@@ -132,7 +138,8 @@ cell when `product` is there.
 - `result?`
 - `product?`: a `product` of `normalize.jsonl`
 - `version_group?`: the number of the capture group of `pattern` that
-  holds the product's version. Only with `product`.
+  holds the product's version, from 1 to the last group `pattern` has. 0,
+  which stands for the whole match, is refused. Only with `product`.
 - `grade`
 
 #### `ssdp.jsonl`
@@ -147,7 +154,7 @@ What a family that ua-parser gives for a user agent means.
 
 - `id`
 - `field`: `os` or `device`, the ua-parser result `family` is read from
-- `family`: the family, exactly as ua-parser writes it
+- `family`: the family, exactly as ua-parser writes it; not empty
 - `result`, `grade`
 
 #### `roles.jsonl`
@@ -160,8 +167,8 @@ all that are there must hold. A condition that is a list is not empty.
 - `all_services?`: a list of `{ port, proto }`, all of which the device
   offers; `port` is 1 to 65535, and `proto` is `tcp` or `udp`
 - `any_service?`: a list of the same form, one of which the device offers
-- `any_mdns_service?`: a list of mDNS service names, one of which the
-  device announces
+- `any_mdns_service?`: a list of mDNS service names, none of them empty,
+  one of which the device announces
 - `dhcp_server?`: whether the device acts as a DHCP server
 - `dhcp_vendor_class?`: a regular expression for DHCP option 60
 - `grade`
@@ -173,13 +180,16 @@ all that are there must hold. A condition that is a list is not empty.
 The names the rules may use.
 
 - `kind`: `os_family`, `os_name`, `os_version`, `vendor` or `product`
-- `value`: the name. No two rows of a kind have the same one, except that
-  two OS names may each have a version of the same name.
+- `value`: the name; not empty, and without whitespace around it. On an
+  `os_family` row it is a value of `os_family`, and on a `product` row it
+  has the form of a product. No two rows of a kind have the same one,
+  except that two OS names may each have a version of the same name.
 - `family?`: the `os_family` of an OS name. There exactly on an `os_name`
   row.
 - `os_name?`: the OS name a version belongs to, which has a row of its
   own. There exactly on an `os_version` row.
-- `display?`: the name to show. Always there on an `os_family` row.
+- `display?`: the name to show; not blank. Always there on an `os_family`
+  row.
 
 Each value of `os_family` has exactly one `os_family` row.
 
@@ -189,7 +199,7 @@ How a source's product names map to products. No two rows have the same
 `source` and `name`.
 
 - `source`: the name of a source in `sources/`
-- `name`: the product's name in that source
+- `name`: the product's name in that source; not blank
 - `product`: a `product` of `normalize.jsonl`
 
 #### `eol.jsonl`
@@ -248,16 +258,18 @@ Each table has the rows of the pack file of the same name: `dhcp.jsonl`,
 `syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`, `roles.jsonl`, `ua_map.jsonl`,
 `normalize.jsonl`, `products.jsonl` and `eol.jsonl`. The other rule files
 come from sources alone. All nine are always there, with no blank lines
-and no other files beside them.
+and no other files beside them. A file or directory whose name starts
+with a dot is the exception: it is ignored, and never put in the pack.
 
 Rows of the first six are rules, and also say why they hold.
 
 - `evidence`: a list with at least one entry. It is not put in the pack.
   An entry is one of:
   - `{ "kind": "capture", "date", "device" }`: a capture, with the day it
-    was taken (`YYYY-MM-DD`) and the device, including the system it ran
+    was taken (`YYYY-MM-DD`, a calendar date) and the device, including
+    the system it ran; `device` is not blank
   - `{ "kind": "source_rule", "source", "rule" }`: a rule of a source in
-    `sources/`, by the name the source gives it
+    `sources/`, by the name the source gives it; `rule` is not blank
 
 For example, with the line broken here to fit:
 
@@ -272,23 +284,33 @@ A regular expression here that does not compile is an error.
 
 ## `sources/`: what the pack takes from others
 
-A source is a directory, `sources/<name>/`, with these files:
+A source is a directory, `sources/<name>/`. Beside the sources there is
+only `sources/README.md`. A source has these files and no others:
 
 - `source.json`:
   - `name`: the name of the directory. It is in every pack, so it does
     not change.
-  - `url`: the https address the source is fetched from
-  - `version`: the pinned version, a full commit hash or a date
-    (`YYYY-MM-DD`)
-  - `license`: the name of the license
-  - `license_url`: the https address of the license's original text
+  - `url`: the address the source is fetched from. It starts with
+    `https://` and has no whitespace.
+  - `version`: the pinned version, either a full commit hash, which is 40
+    lowercase hexadecimal digits, or a calendar date (`YYYY-MM-DD`). With
+    `files` it is the date the copies were fetched.
+  - `license`: the name of the license; not blank
+  - `license_url`: the address of the license's original text, in the same
+    form as `url`
   - `files?`: only for a source whose copies are committed, a list of
-    `{ name, sha256 }` with every file under `files/`
-- `NOTICE`: the copyright notice
-- `LICENSE`: the text of the license. Where the publisher states no terms,
-  it says so.
-- `files/`: the committed copies. The build refuses one whose SHA-256
-  differs from `source.json`.
+    `{ name, sha256 }` with every file under `files/`, each once; not
+    empty. `name` does not start with a dot and has no `/` or `\`.
+    `sha256` is in lowercase hexadecimal digits.
+- `NOTICE`: the copyright notice; not blank
+- `LICENSE`: the text of the license; not blank. Where the publisher
+  states no terms, it says so.
+- `files/`: the committed copies, only for a source with `files`. The build
+  refuses one whose SHA-256 differs from `source.json`.
+
+`NOTICE`, `LICENSE` and `source.json` are UTF-8. A file or directory whose
+name starts with a dot is ignored anywhere under `sources/`, and never put
+in the pack.
 
 Which sources are taken, and how:
 

@@ -214,6 +214,11 @@ may itself be running inside it.
   release, and it publishes the release only once both files are on it.
   What changed in a version is the pack's own `changes.json`, and the
   release notes.
+- Push one `v*` tag at a time, and wait for its release to finish before
+  pushing the next. `release.yml` runs one release at a time and GitHub
+  keeps only one more waiting, so a tag pushed while another is waiting
+  replaces it. The replaced version is not released, and once a newer one
+  is out, running it again fails the version check.
 - `.manual-release` at the root marks this repository as one whose
   titles follow Conventional Commits, so the shared-instruction update
   pull request, AgentCoop and the merge scripts write and check them

@@ -96,7 +96,13 @@ impl Catalog {
     ///
     /// # Errors
     ///
-    /// Returns every problem found, each with its file and line.
+    /// Returns the problems found. One in a row of a table has its file and
+    /// line. One with no row to point to, such as a problem under
+    /// `sources/`, a missing or unknown file or a missing `os_family` row,
+    /// has only the file or directory.
+    ///
+    /// These are not always all the problems there are: what the rows say
+    /// is checked only when every table and source could be read and parsed.
     pub fn load(root: &Path) -> Result<Self, Problems> {
         let mut problems = Vec::new();
         check_table_names(root, &mut problems);
