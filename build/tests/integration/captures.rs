@@ -5,6 +5,8 @@ use std::{collections::BTreeSet, fs};
 use regex::Regex;
 use serde_json::Value;
 
+use crate::repo::Repo;
+
 fn table(kind: &str) -> Vec<Value> {
     fs::read_to_string(format!(
         "{}/../tables/{kind}.jsonl",
@@ -151,4 +153,35 @@ fn optional_conditions_require_a_present_matching_value() {
         assert!(!matches(kind, &row, &absent));
         assert!(matches(kind, &row, &present));
     }
+}
+
+#[test]
+fn captured_rules_reach_the_untagged_pack_without_evidence() {
+    let repo = Repo::new();
+    let previous = repo.pack("20261219.2", Vec::new(), None);
+    for kind in ["dhcp", "syn"] {
+        repo.table(kind, &table(kind));
+    }
+    let pack = repo.pack("00000000.0", Vec::new(), Some(&previous));
+    let mut added = BTreeSet::new();
+    for kind in ["dhcp", "syn"] {
+        let file = format!("{kind}.jsonl");
+        let written: Vec<Value> = std::str::from_utf8(pack.files.get(&file).unwrap())
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        let mut expected = table(kind);
+        for row in &mut expected {
+            row.as_object_mut().unwrap().remove("evidence");
+            added.insert(row["id"].as_str().unwrap().to_owned());
+        }
+        expected.sort_unstable_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+        assert_eq!(written, expected, "{kind}");
+    }
+    let changes: Value = serde_json::from_slice(pack.files.get("changes.json").unwrap()).unwrap();
+    assert_eq!(
+        changes["rules"],
+        serde_json::json!({"added": added, "changed": [], "removed": []})
+    );
 }
