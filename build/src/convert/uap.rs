@@ -1,6 +1,7 @@
 //! ua-parser's uap-core: its `regexes.yaml`, made into the pack's
 //! `ua/regexes.json`, and the check that `ua_map.jsonl` and the uap-core
-//! rows of `products.jsonl` name families ua-parser gives.
+//! rows of `products.jsonl` name families, and OS versions, ua-parser
+//! gives.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -104,14 +105,15 @@ pub(crate) fn entry_name(list: &str, entry: &Entry) -> String {
 }
 
 /// Converts `regexes.yaml` into the content of `ua/regexes.json`, leaving
-/// out the parsers ua-parser cannot use, and checks the families the
-/// tables name against the user agents of `ua_samples.jsonl`.
+/// out the parsers ua-parser cannot use, and checks the families and OS
+/// versions the tables name against the user agents of `ua_samples.jsonl`.
 ///
 /// # Errors
 ///
 /// Returns an error if the file is missing or not of uap-core's form, if
 /// ua-parser cannot make an extractor of the result, or, as [`Problems`],
-/// if a table names a family no sample shows ua-parser giving.
+/// if a table names a family or an OS version no sample shows ua-parser
+/// giving.
 pub(crate) fn convert(
     catalog: &Catalog,
     files: &BTreeMap<String, Vec<u8>>,
@@ -177,12 +179,23 @@ pub(crate) fn convert(
 
 /// Checks that ua-parser gives each sample the families written for it, and
 /// that every family `ua_map.jsonl` and the uap-core rows of
-/// `products.jsonl` name is one a sample shows it giving.
+/// `products.jsonl` name is one a sample shows it giving. A row of
+/// `ua_map.jsonl` with an `os_major` needs one sample that shows the family
+/// and has the row's version too.
 fn check_families(catalog: &Catalog, extractor: &Extractor<'_>) -> Result<(), Problems> {
     let mut problems = Vec::new();
     let mut shown = BTreeSet::new();
+    // Each OS family a sample shows, with the `major` and `minor` ua-parser
+    // gives beside it.
+    let mut shown_versions = Vec::new();
     for sample in &catalog.maps.ua_samples {
         let (user_agent, os, device) = extractor.extract(&sample.value.user_agent);
+        let families = &sample.value.families;
+        if let Some(os) = &os
+            && families.os.as_deref() == Some(&*os.os)
+        {
+            shown_versions.push((os.os.clone(), os.major.clone(), os.minor.clone()));
+        }
         let found = [
             (
                 "user_agent",
@@ -191,7 +204,6 @@ fn check_families(catalog: &Catalog, extractor: &Extractor<'_>) -> Result<(), Pr
             ("os", os.map(|value| value.os.into_owned())),
             ("device", device.map(|value| value.device.into_owned())),
         ];
-        let families = &sample.value.families;
         let expected = [&families.user_agent, &families.os, &families.device];
         for ((field, found), expected) in found.into_iter().zip(expected) {
             let Some(expected) = expected else { continue };
@@ -216,6 +228,29 @@ fn check_families(catalog: &Catalog, extractor: &Extractor<'_>) -> Result<(), Pr
                     rule.location.clone(),
                     format!(
                         "no user agent of ua_samples.jsonl shows ua-parser giving the {field} family {:?}",
+                        row.family
+                    ),
+                ));
+            } else if let Some(row_major) = &row.os_major
+                && !shown_versions.iter().any(|(os, major, minor)| {
+                    *os == row.family
+                        && major.as_deref() == Some(row_major.as_str())
+                        && row
+                            .os_minor
+                            .as_ref()
+                            // ua-parser never gives an empty `minor`.
+                            .is_none_or(|row_minor| minor.as_deref().unwrap_or("") == row_minor)
+                })
+            {
+                let minor = match row.os_minor.as_deref() {
+                    None => String::new(),
+                    Some("") => " and no minor".to_owned(),
+                    Some(minor) => format!(" and minor {minor:?}"),
+                };
+                problems.push(Problem::new(
+                    rule.location.clone(),
+                    format!(
+                        "no user agent of ua_samples.jsonl shows ua-parser giving the os family {:?} with major {row_major:?}{minor}",
                         row.family
                     ),
                 ));

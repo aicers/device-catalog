@@ -731,6 +731,21 @@ fn operating_systems_are_mapped_from_vendor_family_and_product() {
         ssh[r"^OpenSSH_8\.2 focal$"]["result"]["os_version"],
         "20.04"
     );
+
+    // An end of support row may be of a version only those rules give.
+    let repo = repo();
+    repo.table(
+        "eol",
+        &[json!({"id": "eol-focal", "os_name": "Ubuntu", "os_version": "20.04", "eol": "2025-05-31",
+            "evidence": crate::repo::evidence()})],
+    );
+    let (pack, _) = built(&repo, &default_inputs());
+    assert_eq!(
+        rows(&pack, "eol.jsonl"),
+        [
+            json!({"id": "eol-focal", "os_name": "Ubuntu", "os_version": "20.04", "eol": "2025-05-31"})
+        ]
+    );
 }
 
 #[test]
@@ -941,6 +956,85 @@ fn families_no_sample_shows_are_refused() {
     no_curl.table("ua_samples", &fewer);
     let error = catalog_error(&no_curl);
     assert!(error.contains(r#"user_agent family "curl""#), "{error}");
+}
+
+#[test]
+fn os_versions_no_sample_shows_are_refused() {
+    let row = |family: &str, major: &str, minor: Option<&str>| {
+        let mut row = json!({"id": "ua-version", "field": "os", "family": family, "os_major": major,
+            "result": {"os_family": "linux"}, "grade": "medium", "evidence": crate::repo::evidence()});
+        if let Some(minor) = minor {
+            row["os_minor"] = json!(minor);
+        }
+        row
+    };
+    let outcome = |samples: &[Value], row: &Value| {
+        let repo = repo();
+        repo.table("ua_map", std::slice::from_ref(row));
+        repo.table("ua_samples", samples);
+        convert(&repo.load(), &default_inputs())
+            .map(drop)
+            .map_err(|error| format!("{error:#}"))
+    };
+    // ua-parser gives iOS 17 and 5, Android 14 and no minor, and Ubuntu
+    // neither.
+    let shown = samples();
+    for (family, major, minor) in [
+        ("iOS", "17", None),
+        ("iOS", "17", Some("5")),
+        ("Android", "14", None),
+        ("Android", "14", Some("")),
+    ] {
+        let row = row(family, major, minor);
+        assert_eq!(outcome(&shown, &row), Ok(()), "{row}");
+    }
+    for (family, major, minor, described) in [
+        ("iOS", "18", None, r#""iOS" with major "18""#),
+        ("iOS", "5", None, r#""iOS" with major "5""#),
+        (
+            "iOS",
+            "17",
+            Some("6"),
+            r#""iOS" with major "17" and minor "6""#,
+        ),
+        (
+            "iOS",
+            "17",
+            Some(""),
+            r#""iOS" with major "17" and no minor"#,
+        ),
+        (
+            "Android",
+            "14",
+            Some("0"),
+            r#""Android" with major "14" and minor "0""#,
+        ),
+        // The major of one family and the family of another.
+        ("Android", "17", None, r#""Android" with major "17""#),
+        ("Ubuntu", "24", None, r#""Ubuntu" with major "24""#),
+    ] {
+        let row = row(family, major, minor);
+        let error = outcome(&shown, &row).unwrap_err();
+        assert!(
+            error.contains(&format!(
+                "tables/ua_map.jsonl:1: no user agent of ua_samples.jsonl shows ua-parser giving the os family {described}"
+            )),
+            "{row}: {error}"
+        );
+    }
+
+    // One sample must have it all: the major of one and the minor of
+    // another do not make a version.
+    let mut more = samples();
+    let ios_18 = IPHONE_SAFARI.replace("17_5", "18_1");
+    more.push(json!({"user_agent": ios_18, "families": {"os": "iOS"}}));
+    assert_eq!(outcome(&more, &row("iOS", "18", Some("1"))), Ok(()));
+    assert!(outcome(&more, &row("iOS", "18", Some("5"))).is_err());
+
+    // A sample that does not write its OS family shows none.
+    let last = more.last_mut().unwrap();
+    last["families"] = json!({"device": "iPhone"});
+    assert!(outcome(&more, &row("iOS", "18", Some("1"))).is_err());
 }
 
 #[test]

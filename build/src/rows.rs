@@ -21,6 +21,9 @@ use crate::vocab::{
 /// What a service name that does not have its form is refused for.
 const SERVICE_FORM: &str = "a service name is `_<name>._tcp` or `_<name>._udp` in lowercase, without `.local` or a trailing dot";
 
+/// What a row whose `id` is blank is refused for.
+const EMPTY_ID: &str = "`id` is empty";
+
 /// Reads an optional cell that is there. `null` is not a way to leave a
 /// cell out.
 pub(crate) fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
@@ -60,6 +63,29 @@ fn check_form(parsed: &impl Serialize, given: &Value) -> serde_json::Result<()> 
         Some((name, _)) => format!("`{name}` does not have the JSON form of the format"),
         None => "not a JSON object of the format".to_owned(),
     }))
+}
+
+/// Refuses `row` if writing `parsed` and its `evidence`, which were read
+/// from it, gives anything else.
+fn check_hand_written_form(
+    parsed: &impl Serialize,
+    evidence: &[Evidence],
+    row: &[u8],
+) -> serde_json::Result<()> {
+    let mut cells: Value = serde_json::from_slice(row)?;
+    // Never written with the row, so compared by itself.
+    let given = cells
+        .as_object_mut()
+        .and_then(|cells| cells.remove("evidence"));
+    check_form(parsed, &cells)?;
+    if let Some(given) = given
+        && serde_json::to_value(evidence)? != given
+    {
+        return Err(Error::custom(
+            "`evidence` does not have the JSON form of the format",
+        ));
+    }
+    Ok(())
 }
 
 /// A file of the pack whose rows are rules with an `id`.
@@ -323,6 +349,21 @@ pub struct UaMapRule {
     pub id: String,
     pub field: UaField,
     pub family: String,
+    /// The `major` ua-parser must give the OS.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub os_major: Option<String>,
+    /// The `minor` ua-parser must give the OS. Empty when it must give
+    /// none.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub os_minor: Option<String>,
     pub result: Outcome,
     pub grade: Grade,
     #[serde(default, skip_serializing)]
@@ -378,6 +419,51 @@ pub struct RoleRule {
     pub evidence: Vec<Evidence>,
 }
 
+/// A row of `eol.jsonl`: the day standard security support of an OS, or of
+/// one version of it, ends.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EolRow {
+    pub id: String,
+    pub os_name: String,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub os_version: Option<String>,
+    pub eol: String,
+    #[serde(default, skip_serializing)]
+    pub evidence: Vec<Evidence>,
+}
+
+impl EolRow {
+    /// Parses one row.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the row is not a JSON object with the cells and
+    /// values the file takes.
+    pub fn parse(row: &[u8]) -> serde_json::Result<Self> {
+        let parsed: Self = serde_json::from_slice(row)?;
+        check_hand_written_form(&parsed, &parsed.evidence, row)?;
+        Ok(parsed)
+    }
+
+    /// Returns what is wrong with the row taken by itself, beyond what
+    /// parsing already refused.
+    pub(crate) fn problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if self.id.trim().is_empty() {
+            problems.push(EMPTY_ID.to_owned());
+        }
+        if !is_iso_date(&self.eol) {
+            problems.push(format!("`eol` {:?} is not a date (YYYY-MM-DD)", self.eol));
+        }
+        problems
+    }
+}
+
 /// A rule of any file.
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
@@ -412,19 +498,7 @@ impl Rule {
             RuleFile::UaMap => Self::UaMap(serde_json::from_slice(row)?),
             RuleFile::Roles => Self::Roles(serde_json::from_slice(row)?),
         };
-        let mut cells: Value = serde_json::from_slice(row)?;
-        // Never written with the rule, so compared by itself.
-        let evidence = cells
-            .as_object_mut()
-            .and_then(|cells| cells.remove("evidence"));
-        check_form(&rule, &cells)?;
-        if let Some(evidence) = evidence
-            && serde_json::to_value(rule.evidence())? != evidence
-        {
-            return Err(Error::custom(
-                "`evidence` does not have the JSON form of the format",
-            ));
-        }
+        check_hand_written_form(&rule, rule.evidence(), row)?;
         Ok(rule)
     }
 
@@ -533,7 +607,7 @@ impl Rule {
             }
         };
 
-        require(!self.id().trim().is_empty(), "`id` is empty");
+        require(!self.id().trim().is_empty(), EMPTY_ID);
         if let Some((cell, pattern)) = self.pattern() {
             require(!pattern.is_empty(), &format!("`{cell}` is empty"));
         }
@@ -586,7 +660,19 @@ impl Rule {
                     "`version_group` is only for a rule with a `product`",
                 );
             }
-            Self::UaMap(rule) => require(!rule.family.is_empty(), "`family` is empty"),
+            Self::UaMap(rule) => {
+                require(!rule.family.is_empty(), "`family` is empty");
+                require(
+                    rule.field == UaField::Os
+                        || (rule.os_major.is_none() && rule.os_minor.is_none()),
+                    "`os_major` and `os_minor` are only for a rule whose `field` is `os`",
+                );
+                require(rule.os_major.as_deref() != Some(""), "`os_major` is empty");
+                require(
+                    rule.os_minor.is_none() || rule.os_major.is_some(),
+                    "`os_minor` needs an `os_major`",
+                );
+            }
             Self::Roles(rule) => {
                 require(
                     rule.all_services.is_some()
@@ -627,43 +713,46 @@ impl Rule {
         }
         problems
     }
+}
 
-    /// Returns what is wrong with the evidence of a hand-written rule,
-    /// given whether a source of some name is in `sources/`.
-    pub(crate) fn evidence_problems(&self, is_source: impl Fn(&str) -> bool) -> Vec<String> {
-        if self.evidence().is_empty() {
-            return vec!["a hand-written rule needs `evidence`".to_owned()];
-        }
-        let mut problems = Vec::new();
-        for evidence in self.evidence() {
-            match evidence {
-                Evidence::Capture { date, device } => {
-                    if !is_iso_date(date) {
-                        problems.push(format!("capture date {date:?} is not a date (YYYY-MM-DD)"));
-                    }
-                    if device.trim().is_empty() {
-                        problems.push("the capture names no device".to_owned());
-                    }
+/// Returns what is wrong with the evidence of a hand-written row, given
+/// whether a source of some name is in `sources/`.
+pub(crate) fn evidence_problems(
+    evidence: &[Evidence],
+    is_source: impl Fn(&str) -> bool,
+) -> Vec<String> {
+    if evidence.is_empty() {
+        return vec!["a hand-written row needs `evidence`".to_owned()];
+    }
+    let mut problems = Vec::new();
+    for evidence in evidence {
+        match evidence {
+            Evidence::Capture { date, device } => {
+                if !is_iso_date(date) {
+                    problems.push(format!("capture date {date:?} is not a date (YYYY-MM-DD)"));
                 }
-                Evidence::SourceRule { source, rule } => {
-                    if !is_source(source) {
-                        problems.push(format!("evidence source {source:?} is not in sources/"));
-                    }
-                    if rule.trim().is_empty() {
-                        problems.push("the evidence names no source rule".to_owned());
-                    }
+                if device.trim().is_empty() {
+                    problems.push("the capture names no device".to_owned());
                 }
-                Evidence::Document { url } => {
-                    if !is_https_url(url) {
-                        problems.push(format!(
-                            "evidence document {url:?} is not an https address without whitespace"
-                        ));
-                    }
+            }
+            Evidence::SourceRule { source, rule } => {
+                if !is_source(source) {
+                    problems.push(format!("evidence source {source:?} is not in sources/"));
+                }
+                if rule.trim().is_empty() {
+                    problems.push("the evidence names no source rule".to_owned());
+                }
+            }
+            Evidence::Document { url } => {
+                if !is_https_url(url) {
+                    problems.push(format!(
+                        "evidence document {url:?} is not an https address without whitespace"
+                    ));
                 }
             }
         }
-        problems
     }
+    problems
 }
 
 /// Compiles a regular expression the way REview does, naming the cell it

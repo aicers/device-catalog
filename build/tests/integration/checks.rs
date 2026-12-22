@@ -51,7 +51,7 @@ fn this_repository_passes() {
 #[test]
 fn valid_rows_of_every_table_pass() {
     let repo = Repo::new();
-    for table in RULE_TABLES.iter().chain(&["products"]) {
+    for table in RULE_TABLES.iter().chain(&["products", "eol"]) {
         repo.table(table, &valid_rows(table));
     }
     assert_eq!(repo.problems(), [""; 0]);
@@ -123,6 +123,147 @@ fn rows_of_another_form_are_refused() {
     ] {
         assert_refused("roles", &with(&role, cell, Some(value)), reason);
     }
+}
+
+#[test]
+fn os_versions_of_user_agents_are_checked() {
+    let rows = valid_rows("ua_map");
+    let [os, device, major, ..] = &rows[..] else {
+        panic!("too few rows")
+    };
+    let only_os = "`os_major` and `os_minor` are only for a rule whose `field` is `os`";
+    for (row, cell, value, reason) in [
+        (os, "os_minor", json!("0"), "`os_minor` needs an `os_major`"),
+        (os, "os_minor", json!(""), "`os_minor` needs an `os_major`"),
+        (os, "os_major", json!(""), "`os_major` is empty"),
+        (device, "os_major", json!("11"), only_os),
+        (device, "os_minor", json!(""), only_os),
+        (os, "os_major", json!(11), "expected a string"),
+        (os, "os_major", Value::Null, "invalid type: null"),
+        (major, "os_minor", Value::Null, "invalid type: null"),
+    ] {
+        assert_refused("ua_map", &with(row, cell, Some(value)), reason);
+    }
+}
+
+#[test]
+fn end_of_support_rows_are_checked() {
+    let row = &valid_rows("eol")[0];
+    for (cell, value, reason) in [
+        ("id", json!(""), "`id` is empty"),
+        ("id", json!(" "), "`id` is empty"),
+        (
+            "id",
+            json!("first"),
+            r#"id "first" is already used at tables/eol.jsonl:1"#,
+        ),
+        (
+            "os_name",
+            json!("Debian"),
+            r#"OS name "Debian" is not in normalize.jsonl"#,
+        ),
+        ("os_version", Value::Null, "invalid type: null"),
+        (
+            "eol",
+            json!("2029-02-29"),
+            r#"`eol` "2029-02-29" is not a date (YYYY-MM-DD)"#,
+        ),
+        ("eol", json!("20290531"), "is not a date"),
+        ("eol", json!("2029-05"), "is not a date"),
+        ("eol", json!("2029-05-31T00:00:00"), "is not a date"),
+        ("eol", json!("-002029-05-31"), "is not a date"),
+        ("grade", json!("high"), "unknown field `grade`"),
+        (
+            "evidence",
+            json!([["document", "https://example.com"]]),
+            "`evidence` does not have the JSON form",
+        ),
+    ] {
+        assert_refused("eol", &with(row, cell, Some(value)), reason);
+    }
+    for cell in ["os_name", "eol"] {
+        assert_refused(
+            "eol",
+            &with(row, cell, None),
+            &format!("missing field `{cell}`"),
+        );
+    }
+}
+
+#[test]
+fn an_os_has_one_end_of_support_row_for_each_version_and_one_without() {
+    let repo = Repo::new();
+    let mut rows = valid_rows("eol");
+    rows.extend(
+        valid_rows("eol")
+            .iter()
+            .zip(["eol-3", "eol-4"])
+            .map(|(row, id)| with(row, "id", Some(json!(id)))),
+    );
+    repo.table("eol", &rows);
+    assert_eq!(
+        repo.problems(),
+        [
+            r#"tables/eol.jsonl:3: version "24.04" of "Ubuntu" already has a row at tables/eol.jsonl:1"#,
+            r#"tables/eol.jsonl:4: "Ubuntu" without a version already has a row at tables/eol.jsonl:2"#,
+        ]
+    );
+}
+
+#[test]
+fn an_end_of_support_row_takes_no_id_of_a_rule() {
+    let repo = Repo::new();
+    repo.table("dhcp", &valid_rows("dhcp"));
+    let row = |id: &str| with(&valid_rows("eol")[0], "id", Some(json!(id)));
+    repo.table("eol", &[row("dhcp-2")]);
+    assert_eq!(
+        repo.problems(),
+        [r#"tables/eol.jsonl:1: id "dhcp-2" is already used at tables/dhcp.jsonl:2"#]
+    );
+
+    // Nor that of a rule of a source, which only a build sees.
+    repo.table("eol", &[row("oui-1")]);
+    let oui = json!({"id": "oui-1", "prefix": "001122", "bits": 24, "vendor": "Apple", "grade": "medium"});
+    let error = repo
+        .build("00000000.0", converted(&[(RuleFile::Oui, oui)]), None)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains(r#"tables/eol.jsonl:1: id "oui-1" is already used at sources/sample rule "rule of oui-1""#),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_end_of_support_row_may_have_a_version_only_a_source_rule_gives() {
+    let repo = Repo::new();
+    let row = with(&valid_rows("eol")[0], "os_version", Some(json!("22.04")));
+    repo.table("eol", &[row]);
+    // The check has no source rules, so it cannot tell.
+    assert_eq!(repo.problems(), [""; 0]);
+
+    let error = repo
+        .build("00000000.0", Vec::new(), None)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains(
+            r#"tables/eol.jsonl:1: "22.04" is not a version of "Ubuntu" in normalize.jsonl"#
+        ),
+        "{error}"
+    );
+
+    let rule = |os_name: &str| {
+        json!({"id": "v", "pattern": "x", "grade": "medium",
+            "result": {"os_name": os_name, "os_version": "22.04"}})
+    };
+    // The version of another OS name is not one of this.
+    let other = converted(&[(RuleFile::DhcpVendorClass, rule("Windows 11"))]);
+    assert!(repo.build("00000000.0", other, None).is_err());
+    let ubuntu = converted(&[(RuleFile::DhcpVendorClass, rule("Ubuntu"))]);
+    let pack = repo.pack("00000000.0", ubuntu, None);
+    let text = std::str::from_utf8(&pack.files["eol.jsonl"]).unwrap();
+    assert!(text.contains(r#""os_version":"22.04""#), "{text}");
 }
 
 /// Service names that would never match what REview compares them with.
@@ -249,7 +390,7 @@ fn repeated_ids_are_refused_across_files() {
 
 #[test]
 fn hand_written_rules_need_an_id_and_evidence() {
-    for table in RULE_TABLES {
+    for table in RULE_TABLES.into_iter().chain(["eol"]) {
         let row = &valid_rows(table)[0];
         assert_refused(table, &with(row, "id", None), "missing field `id`");
         assert_refused(table, &with(row, "evidence", None), "needs `evidence`");
@@ -642,10 +783,7 @@ fn product_rows_are_checked() {
 fn files_of_another_form_are_refused() {
     let repo = Repo::new();
     repo.table("eol", &[json!({})]);
-    assert_eq!(
-        repo.problems(),
-        ["tables/eol.jsonl:1: this table takes no rows yet"]
-    );
+    assert!(repo.problems()[0].starts_with("tables/eol.jsonl:1: missing field `id`"));
     repo.write("tables/eol.jsonl", b"\n");
     assert_eq!(repo.problems(), ["tables/eol.jsonl:1: the line is blank"]);
     repo.write("tables/eol.jsonl", b"");

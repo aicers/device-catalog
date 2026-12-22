@@ -184,6 +184,14 @@ pub(crate) fn valid_rows(table: &str) -> Vec<Value> {
         "ua_map" => vec![
             json!({"id": "ua-1", "field": "os", "family": "Ubuntu", "result": {"os_name": "Ubuntu"}, "grade": "medium", "evidence": evidence()}),
             json!({"id": "ua-2", "field": "device", "family": "iPhone", "result": {"vendor": "Apple"}, "grade": "medium", "evidence": evidence()}),
+            json!({"id": "ua-3", "field": "os", "family": "Windows", "os_major": "11", "result": {"os_name": "Windows 11"}, "grade": "medium", "evidence": evidence()}),
+            json!({"id": "ua-4", "field": "os", "family": "Windows", "os_major": "11", "os_minor": "", "result": {"os_name": "Windows 11"}, "grade": "medium", "evidence": evidence()}),
+            json!({"id": "ua-5", "field": "os", "family": "Ubuntu", "os_major": "24", "os_minor": "04", "result": {"os_name": "Ubuntu", "os_version": "24.04"}, "grade": "medium", "evidence": evidence()}),
+        ],
+        "eol" => vec![
+            json!({"id": "eol-1", "os_name": "Ubuntu", "os_version": "24.04", "eol": "2029-05-31",
+                "evidence": [{"kind": "document", "url": "https://example.com/ubuntu/releases"}]}),
+            json!({"id": "eol-2", "os_name": "Ubuntu", "eol": "2036-02-29", "evidence": evidence()}),
         ],
         "products" => {
             vec![json!({"source": "sample", "name": "OpenSSH", "product": "openbsd:openssh"})]

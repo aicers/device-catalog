@@ -396,6 +396,9 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
     map.push_str(&json!({"source": "ieee-ra", "name": "New Name", "vendor": "Apple"}).to_string());
     map.push('\n');
     fs::write(&path, map).unwrap();
+    let eol = json!({"id": "eol-1", "os_name": "Ubuntu", "eol": "2036-04-30",
+        "evidence": [{"kind": "document", "url": "https://example.com/ubuntu"}]});
+    fs::write(branch.path().join("tables/eol.jsonl"), format!("{eol}\n")).unwrap();
 
     let ssh = SSH_XML.replace(
         "</fingerprints>",
@@ -437,6 +440,7 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
     assert!(!summary.contains("001122"), "{summary}");
     assert!(!summary.contains("New Name"), "{summary}");
     assert!(summary.contains("| `ssh.jsonl` | 1 | 0 | 0 |"), "{summary}");
+    assert!(summary.contains("| `eol.jsonl` | 1 | 0 | 0 |"), "{summary}");
     assert!(!summary.contains("| `oui.jsonl`"), "{summary}");
     assert!(
         summary.contains(&format!(

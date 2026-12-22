@@ -730,8 +730,12 @@ Where the crate handles key material or secrets:
   a file whose name starts with a dot is never read, so it cannot be one.
 - `tables/ua_samples.jsonl` holds user agents with the families ua-parser
   gives them. Every family `tables/ua_map.jsonl` and a `uap-core` row of
-  `tables/products.jsonl` name must be one a sample shows, and the build
+  `tables/products.jsonl` name must be one a sample shows, and so must the
+  OS version of a `tables/ua_map.jsonl` row with an `os_major`. The build
   checks each sample against the pinned uap-core.
+- `tables/eol.jsonl` holds the day support of an OS ends. A row may name an
+  OS version that only a source rule adds to the pack's `normalize.jsonl`.
+  `check` reads no source rules, so only `build` refuses an unknown version.
 - `update-sources.yml` runs every Monday and by hand. It fetches the
   latest IEEE lists and the latest commit of `recog` and `uap-core`
   (`build/scripts/fetch-latest.sh`), and `device-catalog update` moves a

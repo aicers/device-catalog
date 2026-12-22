@@ -1,7 +1,7 @@
 # Pack, table and source format
 
 What a classification pack holds, and what the files under `tables/` and
-`sources/` hold that it is built from. This is pack format 1.
+`sources/` hold that it is built from. This is pack format 2.
 
 The build in `build/` is the authority on what is refused. A refusal
 names the file and line where there is one, as for a row of a table.
@@ -66,9 +66,10 @@ rows.
 ### Rules
 
 A rule is a row with an `id`, which is not blank and which no other rule
-of the pack has, whatever its file. An `id` stays with its rule from one
-version to the next, because `changes.json` tells rules apart by it.
-Rules are written in `id` order.
+of the pack has, whatever its file, nor a row of
+[`eol.jsonl`](#eoljsonl). An `id` stays with its rule from one version to
+the next, because `changes.json` tells rules apart by it. Rules are written
+in `id` order.
 
 An optional condition that is not there is not compared. Regular
 expressions are those of the Rust `regex` crate with its default settings,
@@ -166,7 +167,19 @@ What a family that ua-parser gives for a user agent means.
 - `id`
 - `field`: `os` or `device`, the ua-parser result `family` is read from
 - `family`: the family, exactly as ua-parser writes it; not empty
+- `os_major?`: the `major` ua-parser gives the operating system of the same
+  user agent, compared as text; not empty. Only when `field` is `os`.
+- `os_minor?`: the `minor` it gives there, compared as text. An empty one
+  matches only when ua-parser gives no `minor`. Only with `os_major`.
 - `result`, `grade`
+
+A cell that is left out is not compared, so a row with neither matches
+every version of the family. An `os_minor` that is empty is not one that is
+left out, and the pack keeps the two apart. ua-parser gives every Windows
+the family `Windows`, and tells them apart by `major` and `minor`.
+
+A row must be one a user agent of `tables/ua_samples.jsonl` shows matching;
+see [`ua_samples.jsonl`](#ua_samplesjsonl).
 
 #### `roles.jsonl`
 
@@ -237,7 +250,27 @@ A uap-core row's `name` must be a family a user agent of
 
 #### `eol.jsonl`
 
-Reserved. Always empty.
+The day standard security support of an operating system, or of one version
+of it, ends. Rows are written in `id` order.
+
+- `id`: as a [rule](#rules) has one: not blank, and no rule of the pack and
+  no other row of this file has the same one. It stays with its row from
+  one version of the pack to the next.
+- `os_name`: an `os_name` of `normalize.jsonl`
+- `os_version?`: a version under that name in the pack's `normalize.jsonl`,
+  so it may be one only a source rule adds. Without it, the row is for
+  every version of the name.
+- `eol`: the day standard security support ends (`YYYY-MM-DD`, a calendar
+  date). Where editions or long-term servicing releases have different
+  days, it is the latest of them. Paid extended support does not count.
+
+No two rows have the same `os_name` and `os_version`, and an `os_name` has
+at most one row without an `os_version`.
+
+A reader that has a name and a version looks for the row with both first,
+and for the name's row without an `os_version` only when there is none. One
+that has a name alone looks for the row without an `os_version`. When there
+is no such row, the pack does not say when support ends.
 
 #### `ua/regexes.json`
 
@@ -257,7 +290,7 @@ The copyright notice and license text of every source.
 
 #### `manifest.json`
 
-- `format`: 1
+- `format`: 2
 - `version`: the pack's version
 - `built_at`: the committer time of the commit the pack was built from, in
   RFC 3339 and UTC
@@ -273,13 +306,22 @@ The copyright notice and license text of every source.
 What differs from the previous pack.
 
 - `previous_version`: that pack's version, or `null` when there is none
-- `rules`: the `id`s `added`, `changed` and `removed`. Without a previous
-  pack every rule is added.
+- `rules`: the `id`s `added`, `changed` and `removed`, of the rules and of
+  the rows of `eol.jsonl` alike. Without a previous pack every one is added.
 - `sources`: a `{ name, from, to }` for each source whose version differs.
   `from` is `null` for a new source, and `to` for one that is gone.
 
 The previous pack is the highest release below the version being built.
-For a build without a tag it is the highest release.
+For a build without a tag it is the highest release. It may be of format 1
+or 2, and a pack of any other format is refused. Rows are compared by their
+cells, so a rule that is the same in both formats is not changed.
+
+### Format 1
+
+Format 2 adds the `os_major` and `os_minor` cells of `ua_map.jsonl` and the
+rows of `eol.jsonl`, which was always empty in format 1. Everything else is
+as it was. A reader of format 1 alone refuses cells it does not know, so it
+cannot read a pack of format 2.
 
 ## The same input gives the same bytes
 
@@ -303,7 +345,8 @@ thirteen are always there, with no blank lines and no other files beside
 them. A file or directory whose name starts with a dot is the exception:
 it is ignored, and never put in the pack, so it cannot be a table.
 
-Rows of the first six are rules, and also say why they hold.
+Rows of the first six are rules. They, and the rows of `eol.jsonl`, also
+say why they hold.
 
 - `evidence`: a list with at least one entry. It is not put in the pack.
   An entry is one of:
@@ -332,6 +375,10 @@ For example, with the line broken here to fit:
 ```
 
 A regular expression here that does not compile is an error.
+
+`check` reads no source rules, so it does not refuse a row of `eol.jsonl`
+for an `os_version` that `tables/normalize.jsonl` does not have. `build`
+does, when no source rule adds the version either.
 
 ### Adding captured DHCP and SYN rules
 
@@ -424,7 +471,8 @@ have the same `source` and `name`.
 #### `ua_samples.jsonl`
 
 User agents, each with the families ua-parser gives for it with the
-pinned uap-core. A family that is left out is not compared.
+pinned uap-core. A family that is left out is not compared, and the sample
+does not show it.
 
 - `user_agent`: the user agent; not empty
 - `families`: `{ user_agent?, os?, device? }`, at least one, none empty:
@@ -434,8 +482,12 @@ The build reads the pack's `ua/regexes.json` with the Rust `ua-parser`
 crate 0.2 and fails when it gives a sample another family, or when the
 `family` of a `ua_map.jsonl` row, by its `field`, or the `name` of a
 `uap-core` row of `products.jsonl`, as a browser family, is not one a
-sample shows it giving. That is how those names are known to be ones
-ua-parser gives.
+sample shows it giving. For a `ua_map.jsonl` row with an `os_major`, one
+sample must show its `family` as the operating system and ua-parser must
+give that same sample a `major` and a `minor` the row's `os_major` and
+`os_minor` match. That is how those names and versions are known to be ones
+ua-parser gives: a row with a wrong one would match nothing, and nobody
+would notice.
 
 ## `sources/`: what the pack takes from others
 
