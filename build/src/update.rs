@@ -124,10 +124,11 @@ const UA_REGEXES: &str = "ua/regexes.json";
 /// # Errors
 ///
 /// Returns an error if a list, product or commit of `latest` is missing or
-/// not of its form, if a list or product has shrunk below [`MIN_KEPT_PERCENT`] of its copy,
-/// if a source cannot be fetched, if the candidate does not pass its checks
-/// or lacks a source of `base`, or if either build fails. Nothing is
-/// written unless every check before the second build passed.
+/// not of its form, if a list or product has shrunk below
+/// [`MIN_KEPT_PERCENT`] of its copy, if a source cannot be fetched, if the
+/// candidate does not pass its checks or lacks a source of `base`, or if
+/// either build fails. Nothing is written unless every check before the
+/// second build passed.
 pub fn update(
     base: &Path,
     candidate: &Path,

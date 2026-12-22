@@ -311,10 +311,10 @@ impl Catalog {
     /// a hand-written one never gets this far. A source rule's OS version
     /// that `normalize.jsonl` does not have under its OS name is added to
     /// the pack's names before they are checked, so an end of support row
-    /// may be of a version only a source rule gives. The releases of a source
-    /// become end of support rows as [`source_eol`] says. Rules come back in `id`
-    /// order, and the added names in name and version order, so the order
-    /// a source lists its rules in does not matter.
+    /// may be of a version only a source rule gives. The releases of a
+    /// source become end of support rows as [`source_eol`] says. Rules come
+    /// back in `id` order, and the added names in name and version order,
+    /// so the order a source lists its rules in does not matter.
     pub(crate) fn merge(&self, converted: Vec<Converted>) -> Result<Merged, Problems> {
         let mut problems = Vec::new();
         let mut rules = self.rules.clone();

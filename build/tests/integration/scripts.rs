@@ -390,8 +390,8 @@ fn a_failure_opens_and_pushes_nothing() {
 }
 
 /// Runs the fetch script in a checkout with stand-ins for `curl` and `git`;
-/// `curl` fails when `fail` is set.
-fn fetch_latest(fail: bool) -> (bool, TempDir) {
+/// `curl` fails for the address that ends with `fail`.
+fn fetch_latest(fail: Option<&str>) -> (bool, TempDir) {
     let root = tempfile::tempdir().unwrap();
     for name in ["recog", "uap-core"] {
         let dir = root.path().join(format!("sources/{name}"));
@@ -403,7 +403,7 @@ fn fetch_latest(fail: bool) -> (bool, TempDir) {
     executable(
         &bin.path().join("curl"),
         r#"#!/usr/bin/env bash
-if [ -n "${FAIL}" ]; then exit 22; fi
+if [ -n "${FAIL}" ] && [[ "${@: -1}" == *"${FAIL}" ]]; then exit 22; fi
 while [ $# -gt 0 ]; do
   if [ "$1" = "--output" ]; then echo "list of ${@: -1}" > "$2"; fi
   shift
@@ -420,7 +420,7 @@ done
         .arg("out")
         .current_dir(root.path())
         .env("PATH", path_with(bin.path()))
-        .env("FAIL", if fail { "1" } else { "" })
+        .env("FAIL", fail.unwrap_or_default())
         .status()
         .unwrap();
     (status.success(), root)
@@ -428,7 +428,7 @@ done
 
 #[test]
 fn the_latest_sources_are_fetched_or_the_run_fails() {
-    let (succeeded, root) = fetch_latest(false);
+    let (succeeded, root) = fetch_latest(None);
     assert!(succeeded);
     let out = root.path().join("out");
     for file in ["oui.csv", "mam.csv", "oui36.csv"] {
@@ -457,9 +457,12 @@ fn the_latest_sources_are_fetched_or_the_run_fails() {
     assert!(lines[0].starts_with("recog=") && lines[0].len() == "recog=".len() + 40);
     assert!(lines[1].starts_with("uap-core="));
 
-    let (succeeded, root) = fetch_latest(true);
-    assert!(!succeeded);
-    assert!(!root.path().join("out/commits").exists());
+    // One that cannot be fetched is enough, even when the ones after it can.
+    for fail in ["/oui/oui.csv", "/products/debian/", "/products/windows/"] {
+        let (succeeded, root) = fetch_latest(Some(fail));
+        assert!(!succeeded, "{fail}");
+        assert!(!root.path().join("out/commits").exists(), "{fail}");
+    }
 }
 
 #[test]

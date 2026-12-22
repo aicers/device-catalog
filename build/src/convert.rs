@@ -2,8 +2,8 @@
 //!
 //! Each source the build knows has a converter: `ieee-ra` and
 //! `endoflife-date` read their committed copies, and `recog` and `uap-core`
-//! read files of their pinned commits, which [`fetch_inputs`] fetches. A source the build has no
-//! converter for gives nothing but its notice.
+//! read files of their pinned commits, which [`fetch_inputs`] fetches. A
+//! source the build has no converter for gives nothing but its notice.
 
 pub mod endoflife;
 pub mod ieee;
