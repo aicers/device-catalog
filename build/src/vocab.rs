@@ -163,9 +163,12 @@ impl From<PrefixBits> for u8 {
 /// Returns whether `text` is a calendar date written `YYYY-MM-DD`.
 #[must_use]
 pub(crate) fn is_iso_date(text: &str) -> bool {
-    // The parser also takes other spellings of a date.
-    text.parse::<Date>()
-        .is_ok_and(|date| date.to_string() == text)
+    // The parser also takes other spellings of a date, and years before 0,
+    // which are written with a sign and six digits.
+    text.len() == "YYYY-MM-DD".len()
+        && text
+            .parse::<Date>()
+            .is_ok_and(|date| date.to_string() == text)
 }
 
 /// Returns whether `text` has the form `vendor:product`.

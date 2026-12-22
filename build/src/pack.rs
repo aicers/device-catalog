@@ -12,15 +12,18 @@ use serde_json::Value;
 use tar::{EntryType, Header};
 
 use crate::{
-    catalog::{Catalog, Dropped, lines},
+    catalog::{Catalog, Dropped, EOL, lines},
     convert::Conversion,
     rows::RuleFile,
     sources::{Source, SourceFile, sha256_hex},
     version::Version,
 };
 
-/// The pack format this build writes and reads.
-const FORMAT: u32 = 1;
+/// The pack format this build writes.
+const FORMAT: u32 = 2;
+/// The pack formats this build reads. Format 1 is format 2 without end of
+/// support rows and without the OS versions of `ua_map.jsonl`.
+const READ_FORMATS: [u32; 2] = [1, FORMAT];
 /// The limit on a pack file, and on what it unpacks to.
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Room for the tar headers and padding around the files.
@@ -33,7 +36,6 @@ const NOTICE: &str = "NOTICE";
 const UA_REGEXES: &str = "ua/regexes.json";
 const NORMALIZE: &str = "normalize.jsonl";
 const PRODUCTS: &str = "products.jsonl";
-const EOL: &str = "eol.jsonl";
 
 /// The content of `manifest.json`.
 #[derive(Debug, Deserialize, Serialize)]
@@ -77,7 +79,8 @@ pub struct Changes {
     pub sources: Vec<SourceChange>,
 }
 
-/// The `id`s of the rules that differ from the previous pack.
+/// The `id`s of the rules and end of support rows that differ from the
+/// previous pack.
 #[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct RuleChanges {
     pub added: Vec<String>,
@@ -151,7 +154,7 @@ pub fn build(
     files.insert(NORMALIZE.to_owned(), to_jsonl(merged.normalize.iter())?);
     let products = catalog.products.iter().map(|row| &row.value);
     files.insert(PRODUCTS.to_owned(), to_jsonl(products)?);
-    files.insert(EOL.to_owned(), Vec::new());
+    files.insert(EOL.to_owned(), to_jsonl(merged.eol.iter())?);
     // Without uap-core, the structure of its regexes.yaml with no
     // expressions.
     let regexes = ua_regexes.unwrap_or_else(|| {
@@ -254,11 +257,17 @@ fn to_tar(files: &BTreeMap<String, Vec<u8>>, mtime: u64) -> Result<Vec<u8>> {
     archive.into_inner().context("finishing the archive")
 }
 
-/// The rules of a pack by `id`, each with its file and its cells.
+/// Returns the names of the pack's files whose rows have an `id`: the rule
+/// files and `eol.jsonl`.
+pub(crate) fn id_files() -> impl Iterator<Item = &'static str> {
+    RuleFile::ALL.into_iter().map(RuleFile::name).chain([EOL])
+}
+
+/// The rules and end of support rows of a pack by `id`, each with its file
+/// and its cells.
 pub(crate) fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, PackRule>> {
     let mut rules = BTreeMap::new();
-    for file in RuleFile::ALL {
-        let name = file.name();
+    for name in id_files() {
         let bytes = files
             .get(name)
             .with_context(|| format!("the pack has no {name}"))?;
@@ -270,14 +279,15 @@ pub(crate) fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<
                 .and_then(Value::as_str)
                 .with_context(|| format!("{name}:{} has no `id`", index + 1))?
                 .to_owned();
-            rules.insert(id, (file, row));
+            rules.insert(id, (name, row));
         }
     }
     Ok(rules)
 }
 
-/// A rule of a pack: its file and its cells.
-pub(crate) type PackRule = (RuleFile, Value);
+/// A rule or end of support row of a pack: the name of its file, and its
+/// cells.
+pub(crate) type PackRule = (&'static str, Value);
 
 /// Returns the `id`s of the rules added, changed and removed between two
 /// packs.
@@ -349,8 +359,9 @@ impl Pack {
     ///
     /// # Errors
     ///
-    /// Returns an error if the file is not a pack of this format, if a file
-    /// in it does not match the manifest, or if it is over the size limit.
+    /// Returns an error if the file is not a pack of a format this build
+    /// reads, if a file in it does not match the manifest, or if it is over
+    /// the size limit.
     pub fn read(bytes: &[u8]) -> Result<Self> {
         check_size("the pack file", bytes.len())?;
         let mut archive = Vec::new();
@@ -387,8 +398,8 @@ impl Pack {
         let manifest: Manifest =
             serde_json::from_slice(&manifest).with_context(|| format!("reading {MANIFEST}"))?;
         ensure!(
-            manifest.format == FORMAT,
-            "the pack has format {}, not {FORMAT}",
+            READ_FORMATS.contains(&manifest.format),
+            "the pack has format {}, not one of {READ_FORMATS:?}",
             manifest.format
         );
         let digests: BTreeMap<_, _> = files

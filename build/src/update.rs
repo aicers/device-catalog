@@ -42,7 +42,7 @@ use crate::{
         self, fetch_source, fetched_files, ieee, ieee::Registry, license_files, read_by_build,
     },
     fetch::is_commit,
-    pack::{self, Pack, PackRule, rule_changes, rules_by_id},
+    pack::{self, Pack, PackRule, id_files, rule_changes, rules_by_id},
     rows::RuleFile,
     sources::{COPIES_DIR, DESCRIPTION, SOURCES_DIR, Source, SourceFile, sha256_hex},
     version::Version,
@@ -482,15 +482,15 @@ fn summary(
         new.rules
             .get(id)
             .or_else(|| old.rules.get(id))
-            .map(|(file, _)| file.name())
+            .map(|(file, _)| *file)
             .unwrap_or_default()
     };
     let _ = writeln!(
         text,
         "| 파일 | 더해짐 | 바뀜 | 없어짐 |\n| --- | --- | --- | --- |"
     );
-    for file in RuleFile::ALL {
-        let count = |ids: &[String]| ids.iter().filter(|id| file_of(id) == file.name()).count();
+    for file in id_files() {
+        let count = |ids: &[String]| ids.iter().filter(|id| file_of(id) == file).count();
         let counts = [
             count(&changes.added),
             count(&changes.changed),
@@ -498,11 +498,7 @@ fn summary(
         ];
         if counts != [0; 3] {
             let [added, changed, removed] = counts;
-            let _ = writeln!(
-                text,
-                "| `{}` | {added} | {changed} | {removed} |",
-                file.name()
-            );
+            let _ = writeln!(text, "| `{file}` | {added} | {changed} | {removed} |");
         }
     }
     for list in UA_LISTS {
@@ -587,7 +583,7 @@ fn ua_changes(old: &Built, new: &Built, list: &str) -> [usize; 3] {
 fn oui_changes(old: &Built, new: &Built, after: &Catalog) -> (Vec<String>, Vec<String>) {
     let vendor = |rule: &PackRule| -> Option<(String, String)> {
         let (file, cells) = rule;
-        if *file != RuleFile::Oui {
+        if *file != RuleFile::Oui.name() {
             return None;
         }
         let text = |cell: &str| cells.get(cell).and_then(Value::as_str).map(str::to_owned);

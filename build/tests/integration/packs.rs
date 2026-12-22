@@ -9,7 +9,7 @@ use device_catalog_build::{
 };
 use serde_json::{Value, json};
 
-use crate::repo::{BUILT_AT, Repo, converted, source, valid_rows};
+use crate::repo::{BUILT_AT, Repo, converted, evidence, source, valid_rows};
 
 const FILES: [&str; 16] = [
     "NOTICE",
@@ -30,10 +30,15 @@ const FILES: [&str; 16] = [
     "ua_map.jsonl",
 ];
 
+/// The tables whose rows reach the pack as they are, without their evidence.
+const TABLES: [&str; 8] = [
+    "dhcp", "syn", "ssdp", "mdns", "roles", "ua_map", "products", "eol",
+];
+
 /// A repository with rows in every table.
 fn full_repo() -> Repo {
     let repo = Repo::new();
-    for table in ["dhcp", "syn", "ssdp", "mdns", "roles", "ua_map", "products"] {
+    for table in TABLES {
         repo.table(table, &valid_rows(table));
     }
     repo
@@ -127,13 +132,44 @@ fn a_repository_without_rules_gives_every_file() {
 #[test]
 fn rows_reach_the_pack_without_their_evidence() {
     let pack = full_repo().pack("20261218.1", Vec::new(), None);
-    for table in ["dhcp", "syn", "ssdp", "mdns", "roles", "ua_map", "products"] {
+    for table in TABLES {
         let mut expected = valid_rows(table);
         for row in &mut expected {
             row.as_object_mut().unwrap().remove("evidence");
         }
         assert_eq!(rows(&pack, &format!("{table}.jsonl")), expected);
     }
+}
+
+#[test]
+fn an_empty_os_minor_is_told_from_one_left_out() {
+    let pack = full_repo().pack("20261218.1", Vec::new(), None);
+    let cells = |id: &str| {
+        let rows = rows(&pack, "ua_map.jsonl");
+        let row = rows.iter().find(|row| row["id"] == id).unwrap();
+        (row.get("os_major").cloned(), row.get("os_minor").cloned())
+    };
+    assert_eq!(cells("ua-1"), (None, None));
+    assert_eq!(cells("ua-3"), (Some(json!("11")), None));
+    assert_eq!(cells("ua-4"), (Some(json!("11")), Some(json!(""))));
+    assert_eq!(cells("ua-5"), (Some(json!("24")), Some(json!("04"))));
+}
+
+#[test]
+fn end_of_support_rows_are_written_in_id_order() {
+    let repo = Repo::new();
+    let [first, second] = valid_rows("eol").try_into().unwrap();
+    repo.table("eol", &[second, first]);
+    let pack = repo.pack("20261218.1", Vec::new(), None);
+    assert_eq!(
+        std::str::from_utf8(&pack.files["eol.jsonl"]).unwrap(),
+        concat!(
+            r#"{"id":"eol-1","os_name":"Ubuntu","os_version":"24.04","eol":"2029-05-31"}"#,
+            "\n",
+            r#"{"id":"eol-2","os_name":"Ubuntu","eol":"2036-02-29"}"#,
+            "\n",
+        )
+    );
 }
 
 #[test]
@@ -149,7 +185,7 @@ fn the_manifest_names_the_build_its_files_and_its_sources() {
     // `Pack::read` has checked the digests of the files.
     let pack = repo.pack("20261218.1", Vec::new(), None);
     let manifest = serde_json::to_value(&pack.manifest).unwrap();
-    assert_eq!(manifest["format"], 1);
+    assert_eq!(manifest["format"], 2);
     assert_eq!(manifest["version"], "20261218.1");
     assert_eq!(manifest["built_at"], "2026-12-18T12:32:19Z");
     assert_eq!(
@@ -272,7 +308,7 @@ fn changes_compare_with_the_previous_pack() {
 
     // Evidence is not in the pack, so a change to it is not a change.
     let mut row = valid_rows("ssdp")[0].clone();
-    row["evidence"] = crate::repo::evidence();
+    row["evidence"] = evidence();
     repo.table("ssdp", &[row]);
     let rules = [oui("kept", "Apple"), oui("renamed", "HP"), oui("new", "HP")];
     let third = changes(&repo.pack("00000000.0", converted(&rules), Some(&second)));
@@ -281,6 +317,108 @@ fn changes_compare_with_the_previous_pack() {
         json!({"added": [], "changed": [], "removed": []})
     );
     assert!(third.sources.is_empty());
+}
+
+#[test]
+fn changes_hold_the_end_of_support_rows() {
+    let row = |id: &str, version: Option<&str>, eol: &str| {
+        let mut row = json!({"id": id, "os_name": "Ubuntu", "eol": eol, "evidence": evidence()});
+        if let Some(version) = version {
+            row["os_version"] = json!(version);
+        }
+        row
+    };
+    let windows = json!({"id": "eol-windows", "os_name": "Windows 11", "eol": "2031-10-14",
+        "evidence": evidence()});
+    let repo = Repo::new();
+    repo.table("ssdp", &valid_rows("ssdp"));
+    let none = repo.pack("20261218.1", Vec::new(), None);
+
+    repo.table(
+        "eol",
+        &[
+            row("eol-changed", Some("24.04"), "2029-05-31"),
+            row("eol-removed", None, "2029-05-31"),
+            windows.clone(),
+        ],
+    );
+    let first = repo.pack("20261218.2", Vec::new(), Some(&none));
+    assert_eq!(
+        serde_json::to_value(changes(&first).rules).unwrap(),
+        json!({"added": ["eol-changed", "eol-removed", "eol-windows"], "changed": [], "removed": []})
+    );
+
+    // The evidence of a row is not in the pack, so a change to it is none.
+    let mut windows = windows;
+    windows["evidence"] = json!([{"kind": "document", "url": "https://example.com/windows"}]);
+    repo.table(
+        "eol",
+        &[
+            row("eol-changed", Some("24.04"), "2029-06-30"),
+            row("eol-added", None, "2029-05-31"),
+            windows,
+        ],
+    );
+    let second = repo.pack("20261218.3", Vec::new(), Some(&first));
+    assert_eq!(
+        serde_json::to_value(changes(&second).rules).unwrap(),
+        json!({"added": ["eol-added"], "changed": ["eol-changed"], "removed": ["eol-removed"]})
+    );
+}
+
+/// Returns a pack file of this build with another `format` in its manifest.
+fn in_format(pack: &[u8], format: u8) -> Vec<u8> {
+    let mut tar = zstd::decode_all(pack).unwrap();
+    let text = b"\"format\": 2,";
+    let at = tar
+        .windows(text.len())
+        .position(|window| window == text)
+        .unwrap();
+    tar[at + text.len() - 2] = b'0' + format;
+    zstd::bulk::compress(&tar, 1).unwrap()
+}
+
+#[test]
+fn the_previous_pack_may_be_of_format_1_or_2() {
+    let repo = Repo::new();
+    for table in ["dhcp", "syn", "ssdp", "mdns", "roles", "products"] {
+        repo.table(table, &valid_rows(table));
+    }
+    // What format 1 takes: no OS versions of user agents, and no end of
+    // support rows.
+    let [os, device, ..] = &valid_rows("ua_map")[..] else {
+        panic!("too few rows")
+    };
+    repo.table("ua_map", &[os.clone(), device.clone()]);
+    let rules = [oui("kept", "Apple")];
+    let released = repo
+        .build("20261217.1", converted(&rules), None)
+        .unwrap()
+        .pack;
+
+    repo.table("ua_map", &valid_rows("ua_map"));
+    repo.table("eol", &valid_rows("eol"));
+    for format in [1, 2] {
+        let previous = Pack::read(&in_format(&released, format)).unwrap();
+        assert_eq!(previous.manifest.format, u32::from(format));
+        let pack = repo.pack("20261218.1", converted(&rules), Some(&previous));
+        assert_eq!(pack.manifest.format, 2);
+        let changes = changes(&pack);
+        assert_eq!(changes.previous_version.as_deref(), Some("20261217.1"));
+        assert_eq!(
+            serde_json::to_value(changes.rules).unwrap(),
+            json!({"added": ["eol-1", "eol-2", "ua-3", "ua-4", "ua-5"], "changed": [], "removed": []})
+        );
+    }
+    for format in [0, 3] {
+        let error = Pack::read(&in_format(&released, format))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!("the pack has format {format}, not one of [1, 2]")),
+            "{error}"
+        );
+    }
 }
 
 #[test]

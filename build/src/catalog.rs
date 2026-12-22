@@ -13,7 +13,10 @@ use crate::{
     maps::{DEVICE_TYPE_MAP, Maps, OS_MAP, UA_SAMPLES, VENDOR_MAP},
     pack::to_jsonl,
     problem::{Location, Problem, Problems},
-    rows::{NormalizeKind, NormalizeRow, ProductRow, Rule, RuleFile, parse_exact},
+    rows::{
+        EolRow, NormalizeKind, NormalizeRow, ProductRow, Rule, RuleFile, evidence_problems,
+        parse_exact,
+    },
     sources::{self, Source},
     vocab::{Grade, OsFamily, is_product},
 };
@@ -21,7 +24,9 @@ use crate::{
 pub(crate) const TABLES_DIR: &str = "tables";
 const NORMALIZE: &str = "normalize.jsonl";
 const PRODUCTS: &str = "products.jsonl";
-const EOL: &str = "eol.jsonl";
+/// The file of the OS end of support rows, in the pack and in `tables/`
+/// alike.
+pub(crate) const EOL: &str = "eol.jsonl";
 
 /// The rule files that are also hand-written tables. The rest come from
 /// sources alone.
@@ -47,6 +52,7 @@ pub struct Catalog {
     pub(crate) rules: Vec<Located<Rule>>,
     pub(crate) normalize: Vec<Located<NormalizeRow>>,
     pub(crate) products: Vec<Located<ProductRow>>,
+    pub(crate) eol: Vec<Located<EolRow>>,
     pub(crate) maps: Maps,
     pub(crate) sources: Vec<Source>,
 }
@@ -116,6 +122,8 @@ pub(crate) struct Merged {
     /// The rows of the pack's `normalize.jsonl`: those of the table, then
     /// the versions the source rules add.
     pub(crate) normalize: Vec<NormalizeRow>,
+    /// The end of support rows, in `id` order.
+    pub(crate) eol: Vec<EolRow>,
     pub(crate) dropped: Vec<Dropped>,
 }
 
@@ -143,6 +151,8 @@ impl Catalog {
     ///
     /// These are not always all the problems there are: what the rows say
     /// is checked only when every table and source could be read and parsed.
+    /// A version of `eol.jsonl` that `normalize.jsonl` does not have is not
+    /// one of them: a source rule may add it, which only a build can tell.
     pub fn load(root: &Path) -> Result<Self, Problems> {
         let mut problems = Vec::new();
         check_table_names(root, &mut problems);
@@ -161,11 +171,7 @@ impl Catalog {
             read_table(root, DEVICE_TYPE_MAP, &mut problems, parse_exact),
             read_table(root, UA_SAMPLES, &mut problems, parse_exact),
         );
-        let eol: Vec<Located<serde_json::Value>> =
-            read_table(root, EOL, &mut problems, parse_exact);
-        for row in eol {
-            problems.push(Problem::new(row.location, "this table takes no rows yet"));
-        }
+        let eol = read_table(root, EOL, &mut problems, EolRow::parse);
         let sources = sources::load(root, &mut problems);
         // A row that could not be read would make the checks below blame
         // the rows that refer to it.
@@ -175,22 +181,27 @@ impl Catalog {
             rules,
             normalize,
             products,
+            eol,
             maps,
             sources,
         };
         let mut problems = Vec::new();
         for rule in &catalog.rules {
-            let messages = rule
-                .value
-                .evidence_problems(|name| catalog.has_source(name));
+            let messages =
+                evidence_problems(rule.value.evidence(), |name| catalog.has_source(name));
             problems.extend(at(&rule.location, messages));
             if let Err(error) = rule.value.compile() {
                 problems.push(Problem::new(rule.location.clone(), error.to_string()));
             }
         }
+        for row in &catalog.eol {
+            let messages = evidence_problems(&row.value.evidence, |name| catalog.has_source(name));
+            problems.extend(at(&row.location, messages));
+        }
         catalog.check_products(&mut problems);
         let names = Names::collect(&catalog.normalize, &mut problems);
         check_rules(&catalog.rules, &names, &mut problems);
+        check_eol(&catalog.eol, &catalog.rules, &names, &mut problems);
         catalog
             .maps
             .check(&names, |name| catalog.has_source(name), &mut problems);
@@ -258,7 +269,8 @@ impl Catalog {
     /// A source rule whose regular expression does not compile is dropped;
     /// a hand-written one never gets this far. A source rule's OS version
     /// that `normalize.jsonl` does not have under its OS name is added to
-    /// the pack's names before they are checked. Rules come back in `id`
+    /// the pack's names before they are checked, so an end of support row
+    /// may be of a version only a source rule gives. Rules come back in `id`
     /// order, and the added names in name and version order, so the order
     /// a source lists its rules in does not matter.
     pub(crate) fn merge(&self, converted: Vec<Converted>) -> Result<Merged, Problems> {
@@ -335,15 +347,20 @@ impl Catalog {
 
         let names = Names::collect(&normalize, &mut problems);
         check_rules(&rules, &names, &mut problems);
+        check_eol(&self.eol, &rules, &names, &mut problems);
+        check_eol_versions(&self.eol, &names, &mut problems);
         check_samples(&rules, &samples, &mut problems);
         Problems::check(problems)?;
 
         let mut rules: Vec<_> = rules.into_iter().map(|rule| rule.value).collect();
         rules.sort_unstable_by(|a, b| a.id().cmp(b.id()));
+        let mut eol: Vec<_> = self.eol.iter().map(|row| row.value.clone()).collect();
+        eol.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         dropped.sort_unstable();
         Ok(Merged {
             rules,
             normalize: normalize.into_iter().map(|row| row.value).collect(),
+            eol,
             dropped,
         })
     }
@@ -357,6 +374,10 @@ fn at(location: &Location, messages: Vec<String>) -> impl Iterator<Item = Proble
 
 pub(crate) fn missing_name(kind: &str, value: &str) -> String {
     format!("{kind} {value:?} is not in {NORMALIZE}")
+}
+
+fn missing_version(os_name: &str, version: &str) -> String {
+    format!("{version:?} is not a version of {os_name:?} in {NORMALIZE}")
 }
 
 /// Refuses files in `tables/` the build does not read, so that a
@@ -583,6 +604,65 @@ fn check_rules(rules: &[Located<Rule>], names: &Names<'_>, problems: &mut Vec<Pr
     }
 }
 
+/// Checks the end of support rows by themselves, against each other,
+/// against the `id`s of the rules and against the OS names. Whether a
+/// version is one of its OS name is for [`check_eol_versions`].
+fn check_eol(
+    rows: &[Located<EolRow>],
+    rules: &[Located<Rule>],
+    names: &Names<'_>,
+    problems: &mut Vec<Problem>,
+) {
+    let mut ids: HashMap<_, _> = rules
+        .iter()
+        .map(|rule| (rule.value.id(), &rule.location))
+        .collect();
+    let mut seen = HashMap::new();
+    for Located { location, value } in rows {
+        problems.extend(at(location, value.problems()));
+        if let Some(first) = ids.insert(&value.id, location) {
+            problems.push(Problem::new(
+                location.clone(),
+                format!("id {:?} is already used at {first}", value.id),
+            ));
+        }
+        if !names.os_names.contains_key(value.os_name.as_str()) {
+            problems.push(Problem::new(
+                location.clone(),
+                missing_name("OS name", &value.os_name),
+            ));
+        }
+        let version = value.os_version.as_deref();
+        if let Some(first) = seen.insert((value.os_name.as_str(), version), location) {
+            let what = match version {
+                Some(version) => format!("version {version:?} of {:?}", value.os_name),
+                None => format!("{:?} without a version", value.os_name),
+            };
+            problems.push(Problem::new(
+                location.clone(),
+                format!("{what} already has a row at {first}"),
+            ));
+        }
+    }
+}
+
+/// Checks that the version of each end of support row is one of its OS
+/// name, given the names of the pack with the versions of the source rules.
+fn check_eol_versions(rows: &[Located<EolRow>], names: &Names<'_>, problems: &mut Vec<Problem>) {
+    for Located { location, value } in rows {
+        if let Some(version) = &value.os_version
+            && !names
+                .os_versions
+                .contains(&(value.os_name.as_str(), version.as_str()))
+        {
+            problems.push(Problem::new(
+                location.clone(),
+                missing_version(&value.os_name, version),
+            ));
+        }
+    }
+}
+
 /// Checks that the rules of `ssdp.jsonl` that match a source's example,
 /// taken together, give no cell two values at one grade. REview takes every
 /// rule that matches, and leaves a cell empty when the highest grade that
@@ -682,9 +762,7 @@ fn name_problems(rule: &Rule, names: &Names<'_>) -> Vec<String> {
                         .os_versions
                         .contains(&(os_name.as_str(), version.as_str()))
                 {
-                    problems.push(format!(
-                        "{version:?} is not a version of {os_name:?} in {NORMALIZE}"
-                    ));
+                    problems.push(missing_version(os_name, version));
                 }
             }
         },
