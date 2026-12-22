@@ -10,6 +10,8 @@ Otherwise it names what it is about:
 - a rule converted from a source: the source and its name for the rule
 - an OS version a source rule adds to `normalize.jsonl`: the version and
   its OS name
+- an end of support row made from a source: the source, the OS name and
+  the version
 - a missing `os_family` row: `normalize.jsonl`
 - anything under `sources/`, or a missing or unknown file: the file or
   directory
@@ -178,6 +180,13 @@ every version of the family. An `os_minor` that is empty is not one that is
 left out, and the pack keeps the two apart. ua-parser gives every Windows
 the family `Windows`, and tells them apart by `major` and `minor`.
 
+A browser writes the version of Windows NT, which a client and a server of
+one time share: Windows 7 and Windows Server 2008 R2 both send
+`Windows NT 6.1`. The rows of `tables/ua_map.jsonl` give the client's name
+for it, so a Windows Server is given the name of the client of its time.
+Windows 10 and 11, and the servers of their time, all send
+`Windows NT 10.0`, which gives the family alone.
+
 A row must be one a user agent of `tables/ua_samples.jsonl` shows matching;
 see [`ua_samples.jsonl`](#ua_samplesjsonl).
 
@@ -251,7 +260,9 @@ A uap-core row's `name` must be a family a user agent of
 #### `eol.jsonl`
 
 The day standard security support of an operating system, or of one version
-of it, ends. Rows are written in `id` order.
+of it, ends: the rows of `tables/eol.jsonl`, and those made of the releases
+of [`endoflife-date`](#endoflife-date-eoljsonl). Rows are written in `id`
+order.
 
 - `id`: as a [rule](#rules) has one: not blank, and no rule of the pack and
   no other row of this file has the same one. It stays with its row from
@@ -259,7 +270,8 @@ of it, ends. Rows are written in `id` order.
 - `os_name`: an `os_name` of `normalize.jsonl`
 - `os_version?`: a version under that name in the pack's `normalize.jsonl`,
   so it may be one only a source rule adds. Without it, the row is for
-  every version of the name.
+  every version of the name, and is refused when a row for one of those
+  versions has another `eol`.
 - `eol`: the day standard security support ends (`YYYY-MM-DD`, a calendar
   date). Where editions or long-term servicing releases have different
   days, it is the latest of them. Paid extended support does not count.
@@ -295,9 +307,9 @@ The copyright notice and license text of every source.
 - `built_at`: the committer time of the commit the pack was built from, in
   RFC 3339 and UTC
 - `sources`: each source's `name`, `version`, `license` and `url`. A
-  source whose copies are committed here, `ieee-ra`, also has `files`, a
-  list of `{ name, sha256 }`, and its `version` is the date the copies
-  were fetched.
+  source whose copies are committed here, `ieee-ra` or `endoflife-date`,
+  also has `files`, a list of `{ name, sha256 }`, and its `version` is the
+  date the copies were fetched.
 - `files`: the SHA-256 digest of every file in the pack but
   `manifest.json`, by path
 
@@ -338,12 +350,13 @@ sources at the same versions, give the same bytes.
 The tables are `dhcp.jsonl`, `syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`,
 `roles.jsonl`, `ua_map.jsonl`, `normalize.jsonl`, `products.jsonl` and
 `eol.jsonl`, each with the rows of the pack file of the same name, and the
-mapping tables `vendor_map.jsonl`, `os_map.jsonl` and
-`device_type_map.jsonl` and the samples `ua_samples.jsonl`, which are not
-put in the pack. The other rule files come from sources alone. All
-thirteen are always there, with no blank lines and no other files beside
-them. A file or directory whose name starts with a dot is the exception:
-it is ignored, and never put in the pack, so it cannot be a table.
+mapping tables `vendor_map.jsonl`, `os_map.jsonl`,
+`device_type_map.jsonl` and `eol_map.jsonl` and the samples
+`ua_samples.jsonl`, which are not put in the pack. The other rule files
+come from sources alone. All fourteen are always there, with no blank lines
+and no other files beside them. A file or directory whose name starts with
+a dot is the exception: it is ignored, and never put in the pack, so it
+cannot be a table.
 
 Rows of the first six are rules. They, and the rows of `eol.jsonl`, also
 say why they hold.
@@ -378,7 +391,9 @@ A regular expression here that does not compile is an error.
 
 `check` reads no source rules, so it does not refuse a row of `eol.jsonl`
 for an `os_version` that `tables/normalize.jsonl` does not have. `build`
-does, when no source rule adds the version either.
+does, when no source rule adds the version either. Nor does `check` make
+the rows of `eol.jsonl` that come from a source, so only `build` refuses a
+row without an `os_version` that differs from one of those.
 
 ### Adding captured DHCP and SYN rules
 
@@ -419,8 +434,9 @@ for the first captured rules.
 Keep the `id` independent of the inferred OS, so later captures can change
 the result without changing the rule's identity. Include every contributing
 capture's date, device, OS edition and version/build in `evidence`, which
-is omitted from the pack. Use existing normalized names; add missing names
-and versions to `normalize.jsonl` only when a new result uses them. Names
+is omitted from the pack. Use existing normalized names; for a captured
+rule, add missing names and versions to `normalize.jsonl` only when its
+result uses them. Names
 omit editions and versions (except Windows names such as `Windows 11` and
 `Windows Server 2025`); FreeBSD belongs to `bsd`.
 
@@ -467,6 +483,29 @@ have the same `source` and `name`.
 - `source`
 - `name`: a Recog `hw.device` or `os.device`
 - `device_type`
+
+#### `eol_map.jsonl`
+
+Which OS name, and which versions of it, the releases of a product of
+endoflife.date are. No two rows have the same `source`, `product` and
+`release`.
+
+- `source`
+- `product`: a product the build takes, by the name endoflife.date gives
+  it: `debian`, `freebsd`, `macos`, `ubuntu`, `windows` or
+  `windows-server`
+- `release`: a regular expression for the whole name of a release; not
+  empty. It has at most one capture group, which holds the version. Without
+  one, the release is the OS name as a whole.
+- `os_name?`: an `os_name` of `normalize.jsonl`. Without it the releases
+  are not taken: they give no row and are not in the dropped list.
+- `minor_versions?`: whether a release is also every version that has a dot
+  and more after its version, as `10` of Debian is `10.0` and `10.2`. Only
+  with a capture group.
+
+The first row, in the table's order, whose `release` matches a release is
+the one for it. A row for the editions and service packs of a version is
+written so that it also matches ones to come.
 
 #### `ua_samples.jsonl`
 
@@ -527,11 +566,15 @@ Which sources are taken, and how:
   is the one exception: the IEEE site states no terms of use for it, and
   its `license` and `LICENSE` say so (aicers/taco RFC 0052, section 2.2).
 - The original files are not committed. The build fetches them at the
-  pinned version. The one exception is the IEEE registry, whose past
-  versions cannot be fetched again: its copies are committed.
+  pinned version. The exceptions are the IEEE registry and endoflife.date,
+  whose addresses give the latest version alone: copies of what the build
+  reads of them are committed.
 
 The sources, whose names the packs' readers use and which do not change:
 
+- `endoflife-date`: the products `debian`, `freebsd`, `macos`, `ubuntu`,
+  `windows` and `windows-server` of the API of `https://endoflife.date/`,
+  pinned as committed copies. MIT.
 - `ieee-ra`: the MA-L, MA-M and MA-S lists of
   `https://standards-oui.ieee.org/`, pinned as committed copies. No terms
   of use are stated.
@@ -566,6 +609,23 @@ line feeds:
 The build reads the copies alone and never connects to IEEE. A copy that
 is not in this form stops the build.
 
+### The endoflife.date copies
+
+`sources/endoflife-date/files/` holds one copy of each product,
+`<product>.jsonl`. It is JSON Lines, with no spaces between the cells and
+one row for each release, in the order of the bytes of `release`, each
+once:
+
+- `release`: the name of the release in the API, as in `10-21h2-e-lts`;
+  not empty, and without whitespace
+- `eol?`: the day its security support ends, which is `eolFrom` in the API
+  (`YYYY-MM-DD`). Not there where the API gives no day.
+
+Nothing else of the API is copied: neither its texts and links, nor the days
+active support (`eoasFrom`) and extended support (`eoesFrom`) end. The build
+reads the copies alone and never connects to endoflife.date. A copy that is
+not in this form stops the build.
+
 ## How the sources become rules
 
 Every source:
@@ -595,6 +655,29 @@ Every source:
   every name maps to the same vendor.
 - A rule's name is its list and its prefix as IEEE writes them, as in
   `MA-L 286FB9`.
+
+### `endoflife-date`: `eol.jsonl`
+
+- `eol_map.jsonl` says which OS name and versions a release is. Its
+  versions are those the pack's `normalize.jsonl` has under that name, the
+  ones the source rules add included, compared without regard to the case of
+  letters. A release none of them is gives no row.
+- The releases that are one name and version, such as the editions and
+  long-term servicing releases of `21H2` of `Windows 10`, give one row. Its
+  `eol` is the latest of their days, because the edition of a device is not
+  known. When one of them has no day, there is no row.
+- The day is the one standard security support ends. For Debian that is the
+  end of LTS. Windows ESU, Ubuntu ESM and Debian ELTS, which the API gives
+  as extended support, are not in it.
+- A row's `id` is `endoflife-date-`, the OS name in lowercase with hyphens
+  for its spaces, and, for a version, a slash and the version, as in
+  `endoflife-date-windows-10/21H2`. A new day changes the row and not its
+  `id`.
+- A row of `tables/eol.jsonl` with the same `os_name` and `os_version`, or
+  the same `os_name` and no `os_version` in either, takes the place of the
+  one from the source.
+- The name of a release, as the dropped list and a `source_rule` evidence
+  give it, is its product and its name, as in `windows 10-21h2-e-lts`.
 
 ### `recog`: `dhcp_vendor_class.jsonl`, `mdns.jsonl`, `ssh.jsonl` and `ssdp.jsonl`
 
@@ -686,10 +769,10 @@ is also the `rule` of a `source_rule` evidence of uap-core.
 ### The dropped list
 
 A source rule the pack does not take, or takes without a cell, does not
-stop the build. It is listed in `dropped.jsonl`, which the build writes
-beside the pack and which is not part of the pack, one row for each rule
-left out and one for each cell left empty, in source, rule, field and
-reason order. A row is:
+stop the build, and neither does a release that gives no end of support row.
+It is listed in `dropped.jsonl`, which the build writes beside the pack and
+which is not part of the pack, one row for each rule left out and one for
+each cell left empty, in source, rule, field and reason order. A row is:
 
 - `source`: the name of the source
 - `rule`: the source's name for the rule, as given above for each source
@@ -715,6 +798,16 @@ A source rule is listed when:
 - nothing is left for it to give
 - its prefix names no manufacturer, or maps to more than one vendor
 - for uap-core, ua-parser cannot build an extractor of the parser
+
+A release of `endoflife-date` is listed, without a `field`, when:
+
+- no row of `eol_map.jsonl` matches it, or the row that does finds no
+  version in it
+- its version is not one of the OS name in the pack's `normalize.jsonl`
+- it, or another release of the same name and version, has no day
+- a row of `tables/eol.jsonl` takes the place of its row. A release that is
+  several versions is listed for each one this is so of, and may still give
+  the rows of the others.
 
 A source rule that breaks the format in any other way is an error in its
 conversion, and stops the build.

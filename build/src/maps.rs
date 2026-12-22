@@ -5,18 +5,22 @@
 
 use std::collections::{HashMap, hash_map::Entry};
 
+use anyhow::Context;
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     catalog::{Located, Names, missing_name},
+    convert::endoflife,
     problem::Problem,
-    rows::present,
+    rows::{compile_pattern, present},
     vocab::{DeviceType, OsFamily},
 };
 
 pub(crate) const VENDOR_MAP: &str = "vendor_map.jsonl";
 pub(crate) const OS_MAP: &str = "os_map.jsonl";
 pub(crate) const DEVICE_TYPE_MAP: &str = "device_type_map.jsonl";
+pub(crate) const EOL_MAP: &str = "eol_map.jsonl";
 pub(crate) const UA_SAMPLES: &str = "ua_samples.jsonl";
 
 /// A row of `vendor_map.jsonl`: a company name of a source, and the vendor
@@ -73,6 +77,32 @@ pub struct DeviceTypeMapRow {
     pub source: String,
     pub name: String,
     pub device_type: DeviceType,
+}
+
+/// A row of `eol_map.jsonl`: which OS name, and which versions of it, the
+/// releases of a product of endoflife.date are.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EolMapRow {
+    pub source: String,
+    pub product: String,
+    /// A regular expression for the whole name of a release. Its capture
+    /// group, if it has one, holds the version.
+    pub release: String,
+    /// Not there when the releases are not taken.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub os_name: Option<String>,
+    /// Whether a release is also every minor version of its version.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub minor_versions: Option<bool>,
 }
 
 /// A row of `ua_samples.jsonl`: a user agent, and the families ua-parser
@@ -146,6 +176,7 @@ pub struct Maps {
     pub(crate) vendors: Vec<Located<VendorMapRow>>,
     pub(crate) oses: Vec<Located<OsMapRow>>,
     pub(crate) device_types: Vec<Located<DeviceTypeMapRow>>,
+    pub(crate) eol: Vec<Located<EolMapRow>>,
     pub(crate) ua_samples: Vec<Located<UaSampleRow>>,
     vendor_index: HashMap<(String, String), String>,
     os_index: HashMap<(String, OsKey), OsMapping>,
@@ -157,6 +188,7 @@ impl Maps {
         vendors: Vec<Located<VendorMapRow>>,
         oses: Vec<Located<OsMapRow>>,
         device_types: Vec<Located<DeviceTypeMapRow>>,
+        eol: Vec<Located<EolMapRow>>,
         ua_samples: Vec<Located<UaSampleRow>>,
     ) -> Self {
         let vendor_index = vendors
@@ -192,6 +224,7 @@ impl Maps {
             vendors,
             oses,
             device_types,
+            eol,
             ua_samples,
             vendor_index,
             os_index,
@@ -218,6 +251,19 @@ impl Maps {
             .copied()
     }
 
+    /// Returns the rows for the releases of a product of `source`, in the
+    /// table's order.
+    pub(crate) fn eol_rows<'a>(
+        &'a self,
+        source: &'a str,
+        product: &'a str,
+    ) -> impl Iterator<Item = &'a EolMapRow> {
+        self.eol
+            .iter()
+            .map(|row| &row.value)
+            .filter(move |row| row.source == source && row.product == product)
+    }
+
     /// Checks the rows by themselves, against each other and against the
     /// names of `normalize.jsonl`.
     pub(crate) fn check(
@@ -241,6 +287,9 @@ impl Maps {
             source_problem(&row.location, &row.value.source);
         }
         for row in &self.device_types {
+            source_problem(&row.location, &row.value.source);
+        }
+        for row in &self.eol {
             source_problem(&row.location, &row.value.source);
         }
 
@@ -323,6 +372,52 @@ impl Maps {
             );
         }
 
+        let mut seen = HashMap::new();
+        for Located { location, value } in &self.eol {
+            let mut messages = Vec::new();
+            if !endoflife::PRODUCTS.contains(&value.product.as_str()) {
+                messages.push(format!(
+                    "product {:?} is not one the build takes",
+                    value.product
+                ));
+            }
+            if let Some(os_name) = &value.os_name
+                && !names.os_names.contains_key(os_name.as_str())
+            {
+                messages.push(missing_name("OS name", os_name));
+            }
+            let mut groups = 0;
+            match compile_release(&value.release) {
+                Ok(regex) => groups = regex.captures_len() - 1,
+                Err(error) => messages.push(format!("{error:#}")),
+            }
+            if value.release.is_empty() {
+                messages.push("`release` is empty".to_owned());
+            }
+            if groups > 1 {
+                messages.push("`release` has more than one capture group".to_owned());
+            }
+            if value.os_name.is_none() && (groups > 0 || value.minor_versions.is_some()) {
+                messages.push("a version needs an `os_name`".to_owned());
+            } else if groups == 0 && value.minor_versions.is_some() {
+                messages.push(
+                    "`minor_versions` needs a capture group of `release` for the version"
+                        .to_owned(),
+                );
+            }
+            once(
+                &mut seen,
+                (&value.source, &value.product, &value.release),
+                location,
+                &mut messages,
+            );
+            problems.extend(
+                messages
+                    .into_iter()
+                    .map(|m| Problem::new(location.clone(), m)),
+            );
+        }
+
         for Located { location, value } in &self.ua_samples {
             let UaFamilies {
                 user_agent,
@@ -343,6 +438,15 @@ impl Maps {
             }
         }
     }
+}
+
+/// Compiles the `release` of an `eol_map.jsonl` row, which must match the
+/// whole name of a release.
+pub(crate) fn compile_release(release: &str) -> anyhow::Result<Regex> {
+    // By itself first, so that a stray parenthesis cannot close the group
+    // around it.
+    compile_pattern("release", release).map_err(|error| anyhow::anyhow!("{error}"))?;
+    Regex::new(&format!("^(?:{release})$")).context("`release` does not compile as a whole name")
 }
 
 fn os_key(row: &OsMapRow) -> OsKey {

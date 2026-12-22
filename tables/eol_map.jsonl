@@ -1,0 +1,23 @@
+{"source":"endoflife-date","product":"windows","release":"10-([^-]+)(?:-.+)?","os_name":"Windows 10"}
+{"source":"endoflife-date","product":"windows","release":"11-([^-]+)(?:-.+)?","os_name":"Windows 11"}
+{"source":"endoflife-date","product":"windows","release":"8\\.1(?:-.+)?","os_name":"Windows 8.1"}
+{"source":"endoflife-date","product":"windows","release":"8(?:-.+)?","os_name":"Windows 8"}
+{"source":"endoflife-date","product":"windows","release":"7(?:-.+)?","os_name":"Windows 7"}
+{"source":"endoflife-date","product":"windows","release":"6(?:-.+)?","os_name":"Windows Vista"}
+{"source":"endoflife-date","product":"windows","release":"5(?:-.+)?","os_name":"Windows XP"}
+{"source":"endoflife-date","product":"windows-server","release":"2025(?:-sp\\d+)?","os_name":"Windows Server 2025"}
+{"source":"endoflife-date","product":"windows-server","release":"2022(?:-sp\\d+)?","os_name":"Windows Server 2022"}
+{"source":"endoflife-date","product":"windows-server","release":"2019(?:-sp\\d+)?","os_name":"Windows Server 2019"}
+{"source":"endoflife-date","product":"windows-server","release":"2016(?:-sp\\d+)?","os_name":"Windows Server 2016"}
+{"source":"endoflife-date","product":"windows-server","release":"2012-r2(?:-sp\\d+)?","os_name":"Windows Server 2012 R2"}
+{"source":"endoflife-date","product":"windows-server","release":"2012(?:-sp\\d+)?","os_name":"Windows Server 2012"}
+{"source":"endoflife-date","product":"windows-server","release":"2008-r2(?:-sp\\d+)?","os_name":"Windows Server 2008 R2"}
+{"source":"endoflife-date","product":"windows-server","release":"2008(?:-sp\\d+)?","os_name":"Windows Server 2008"}
+{"source":"endoflife-date","product":"windows-server","release":"2003(?:-sp\\d+)?","os_name":"Windows Server 2003"}
+{"source":"endoflife-date","product":"windows-server","release":"2000"}
+{"source":"endoflife-date","product":"windows-server","release":".+-s?ac"}
+{"source":"endoflife-date","product":"macos","release":"(.+)","os_name":"macOS"}
+{"source":"endoflife-date","product":"ubuntu","release":"(.+)","os_name":"Ubuntu"}
+{"source":"endoflife-date","product":"debian","release":"(\\d+)","os_name":"Debian","minor_versions":true}
+{"source":"endoflife-date","product":"debian","release":"(.+)","os_name":"Debian"}
+{"source":"endoflife-date","product":"freebsd","release":"(.+)","os_name":"FreeBSD"}

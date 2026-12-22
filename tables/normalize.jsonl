@@ -7,7 +7,21 @@
 {"kind":"os_family","value":"chromeos","display":"ChromeOS"}
 {"kind":"os_family","value":"embedded","display":"Embedded"}
 {"kind":"os_name","value":"Windows XP","family":"windows"}
+{"kind":"os_name","value":"Windows Vista","family":"windows"}
 {"kind":"os_name","value":"Windows 7","family":"windows"}
+{"kind":"os_name","value":"Windows 8","family":"windows"}
+{"kind":"os_name","value":"Windows 8.1","family":"windows"}
+{"kind":"os_name","value":"Windows 10","family":"windows"}
+{"kind":"os_name","value":"Windows 11","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2003","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2008","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2008 R2","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2012","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2012 R2","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2016","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2019","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2022","family":"windows"}
+{"kind":"os_name","value":"Windows Server 2025","family":"windows"}
 {"kind":"os_name","value":"macOS","family":"macos"}
 {"kind":"os_name","value":"iOS","family":"ios"}
 {"kind":"os_name","value":"Android","family":"android"}
@@ -28,6 +42,50 @@
 {"kind":"os_name","value":"VRP","family":"embedded"}
 {"kind":"os_name","value":"ScreenOS","family":"embedded"}
 {"kind":"os_name","value":"Comware","family":"embedded"}
+{"kind":"os_version","value":"1507","os_name":"Windows 10"}
+{"kind":"os_version","value":"1511","os_name":"Windows 10"}
+{"kind":"os_version","value":"1607","os_name":"Windows 10"}
+{"kind":"os_version","value":"1703","os_name":"Windows 10"}
+{"kind":"os_version","value":"1709","os_name":"Windows 10"}
+{"kind":"os_version","value":"1803","os_name":"Windows 10"}
+{"kind":"os_version","value":"1809","os_name":"Windows 10"}
+{"kind":"os_version","value":"1903","os_name":"Windows 10"}
+{"kind":"os_version","value":"1909","os_name":"Windows 10"}
+{"kind":"os_version","value":"2004","os_name":"Windows 10"}
+{"kind":"os_version","value":"20H2","os_name":"Windows 10"}
+{"kind":"os_version","value":"21H1","os_name":"Windows 10"}
+{"kind":"os_version","value":"21H2","os_name":"Windows 10"}
+{"kind":"os_version","value":"22H2","os_name":"Windows 10"}
+{"kind":"os_version","value":"21H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"22H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"23H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"24H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"25H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"26H1","os_name":"Windows 11"}
+{"kind":"os_version","value":"26H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"10.0","os_name":"macOS"}
+{"kind":"os_version","value":"10.1","os_name":"macOS"}
+{"kind":"os_version","value":"10.2","os_name":"macOS"}
+{"kind":"os_version","value":"10.3","os_name":"macOS"}
+{"kind":"os_version","value":"10.4","os_name":"macOS"}
+{"kind":"os_version","value":"10.5","os_name":"macOS"}
+{"kind":"os_version","value":"10.6","os_name":"macOS"}
+{"kind":"os_version","value":"10.7","os_name":"macOS"}
+{"kind":"os_version","value":"10.8","os_name":"macOS"}
+{"kind":"os_version","value":"10.9","os_name":"macOS"}
+{"kind":"os_version","value":"10.10","os_name":"macOS"}
+{"kind":"os_version","value":"10.11","os_name":"macOS"}
+{"kind":"os_version","value":"10.12","os_name":"macOS"}
+{"kind":"os_version","value":"10.13","os_name":"macOS"}
+{"kind":"os_version","value":"10.14","os_name":"macOS"}
+{"kind":"os_version","value":"10.15","os_name":"macOS"}
+{"kind":"os_version","value":"11","os_name":"macOS"}
+{"kind":"os_version","value":"12","os_name":"macOS"}
+{"kind":"os_version","value":"13","os_name":"macOS"}
+{"kind":"os_version","value":"14","os_name":"macOS"}
+{"kind":"os_version","value":"15","os_name":"macOS"}
+{"kind":"os_version","value":"26","os_name":"macOS"}
+{"kind":"os_version","value":"27","os_name":"macOS"}
 {"kind":"vendor","value":"2Wire"}
 {"kind":"vendor","value":"3Com"}
 {"kind":"vendor","value":"ABB"}

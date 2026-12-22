@@ -170,6 +170,7 @@ pub(crate) fn convert(
         Converted {
             source: SOURCE.to_owned(),
             rules: Vec::new(),
+            eol: Vec::new(),
             dropped,
             samples: Vec::new(),
         },

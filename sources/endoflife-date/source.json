@@ -1,0 +1,33 @@
+{
+  "name": "endoflife-date",
+  "url": "https://endoflife.date/",
+  "version": "2026-12-22",
+  "license": "MIT",
+  "license_url": "https://github.com/endoflife-date/endoflife.date/blob/master/LICENSE",
+  "files": [
+    {
+      "name": "debian.jsonl",
+      "sha256": "ec233df1c24b4ec7a1d7e4f3348015f3717efd5770f09a6e302f9b6d7410635c"
+    },
+    {
+      "name": "freebsd.jsonl",
+      "sha256": "851c956c849126a6cdb45f662d9497acfe78dbd66c1f4f64a7be19f4954cdd82"
+    },
+    {
+      "name": "macos.jsonl",
+      "sha256": "f4a2de84f340f842f78b16906a96ea5f78c85b70cc08c63534e7a3047ada2a66"
+    },
+    {
+      "name": "ubuntu.jsonl",
+      "sha256": "0d65d1e9663d9f0c240758775c1ecc3ca1274b55a44e5c7a58e24f6b126bd4a3"
+    },
+    {
+      "name": "windows-server.jsonl",
+      "sha256": "23286f8c4a77f090c14fdb8880c3edf4aa673dff07c432c66a3a4a982c7cda27"
+    },
+    {
+      "name": "windows.jsonl",
+      "sha256": "588daea1d1709837f4b7d47bf374b2a06cb83a15e616f09c5258661fa58bac07"
+    }
+  ]
+}
