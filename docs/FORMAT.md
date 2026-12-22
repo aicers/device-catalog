@@ -333,6 +333,50 @@ For example, with the line broken here to fit:
 
 A regular expression here that does not compile is an error.
 
+### Adding captured DHCP and SYN rules
+
+Group observations by the cells the reader must match: the exact ordered
+`param_req_list` for DHCP, and `ttl`, `df`, `window` and ordered `options`
+for SYN. Round an observed TTL up to the smallest of 64, 128 and 255
+that is at least that value. Message type, TCP flags and client version
+are not matching cells. Make one row per fingerprint, including each
+fingerprint an OS emits; omit DHCP observations without option 55.
+
+Use optional conditions only to separate different OSes sharing those
+cells. An optional condition must be present in the observation to match;
+an absent packet option is not zero. In particular, omit `mss` and
+`window_scale` unless needed: MTU and device memory can change them.
+`class_id` matches a substring; use `^…$` for the whole value. All matching
+rows contribute candidates; a more detailed row does not take precedence.
+Check all of them together for incorrect results and equal-grade conflicts.
+Different input kinds agreeing on a value raise its grade one step.
+
+Emit OS cells alone: a VM capture does not establish `device_type` or
+`vendor`. When multiple OSes or versions of one family share a fingerprint,
+emit only `os_family`. Emit `os_name` only when exactly one captured OS
+version has that fingerprint, no untested version of the same family
+prevents that conclusion, and the fingerprint is not a shared component's
+default (Linux kernel, NetworkManager, systemd-networkd or dhcpcd, for
+example). Assess untested and wholly excluded versions separately for
+DHCP and SYN; never use excluded observations. Emit `os_version` only with
+`os_name`, and only if another captured version of that name has a different
+fingerprint. If different families share a fingerprint, separate them with
+optional conditions; if that is impossible, omit the row and explain why
+in the pull request.
+
+Start at `medium`, or `low` when an uncaptured family plausibly shares the
+fingerprint. Linux kernel SYN defaults also occur on Android, ChromeOS and
+embedded devices; macOS shares network code with iOS. Do not use `high`
+for the first captured rules.
+
+Keep the `id` independent of the inferred OS, so later captures can change
+the result without changing the rule's identity. Include every contributing
+capture's date, device, OS edition and version/build in `evidence`, which
+is omitted from the pack. Use existing normalized names; add missing names
+and versions to `normalize.jsonl` only when a new result uses them. Names
+omit editions and versions (except Windows names such as `Windows 11` and
+`Windows Server 2025`); FreeBSD belongs to `bsd`.
+
 ### The mapping tables
 
 They say what the names a source writes are in the vocabulary and the
