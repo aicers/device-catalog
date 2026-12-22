@@ -6,6 +6,9 @@
 //! - `ieee-ra`: the sorted copy of a list, which leaves out addresses. A
 //!   new order of the lines, new addresses or a new download date alone
 //!   leave the copies, their digests and the date as they are.
+//! - `endoflife-date`: the copy of a product, which holds the name and end
+//!   of support of each release alone. Anything else endoflife.date changes
+//!   leaves the source as it is.
 //! - `recog` and `uap-core`: a file the converter reads, or a file with the
 //!   source's license. A new commit that changes neither is not taken. Of
 //!   Recog's `xml/http_servers.xml` the converter reads only the
@@ -39,9 +42,11 @@ use serde_json::Value;
 use crate::{
     catalog::{Catalog, Dropped, Unmapped},
     convert::{
-        self, fetch_source, fetched_files, ieee, ieee::Registry, license_files, read_by_build,
+        self, endoflife, fetch_source, fetched_files, ieee, ieee::Registry, license_files,
+        read_by_build,
     },
     fetch::is_commit,
+    maps::EOL_MAP,
     pack::{self, Pack, PackRule, id_files, rule_changes, rules_by_id},
     rows::RuleFile,
     sources::{COPIES_DIR, DESCRIPTION, SOURCES_DIR, Source, SourceFile, sha256_hex},
@@ -63,7 +68,10 @@ pub struct Latest {
     /// The directory the IEEE lists were downloaded to, each in a file of
     /// the name IEEE gives it.
     pub ieee: Option<PathBuf>,
-    /// The day the IEEE lists were downloaded, `YYYY-MM-DD`.
+    /// The directory what the API of endoflife.date gives for each product
+    /// was downloaded to, in a file of the product's name.
+    pub endoflife: Option<PathBuf>,
+    /// The day those lists and files were downloaded, `YYYY-MM-DD`.
     pub date: String,
     /// The latest commit of each source whose originals are fetched.
     pub commits: BTreeMap<String, String>,
@@ -115,8 +123,8 @@ const UA_REGEXES: &str = "ua/regexes.json";
 ///
 /// # Errors
 ///
-/// Returns an error if a list or commit of `latest` is missing or not of
-/// its form, if a list has shrunk below [`MIN_KEPT_PERCENT`] of its copy,
+/// Returns an error if a list, product or commit of `latest` is missing or
+/// not of its form, if a list or product has shrunk below [`MIN_KEPT_PERCENT`] of its copy,
 /// if a source cannot be fetched, if the candidate does not pass its checks
 /// or lacks a source of `base`, or if either build fails. Nothing is
 /// written unless every check before the second build passed.
@@ -139,6 +147,8 @@ pub fn update(
             .with_context(|| format!("the candidate has no source {}", source.name))?;
         let update = if source.name == ieee::SOURCE {
             update_ieee(source, into, latest)?
+        } else if source.name == endoflife::SOURCE {
+            update_endoflife(source, into, latest)?
         } else if !fetched_files(&source.name).is_empty() {
             update_fetched(source, into, cache, latest)?
         } else {
@@ -214,20 +224,13 @@ fn ua_parsers(bytes: &[u8]) -> Result<BTreeMap<String, BTreeMap<String, Vec<Valu
 }
 
 /// Moves the IEEE copies of the candidate, `into`, to the lists of
-/// `latest`, unless it already has them. When those are the copies of
-/// `main`, `source`, the candidate goes back to `main`'s description; else
-/// it takes the date of `latest`. The notes say how the lists differ from
-/// `main`'s.
+/// `latest`, as [`move_copies`] does. The notes say how the lists differ
+/// from those of `main`, `source`.
 fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<SourceUpdate> {
     let dir = latest
         .ieee
         .as_deref()
         .context("the IEEE lists were not given")?;
-    ensure!(
-        is_iso_date(&latest.date),
-        "{:?} is not a date (YYYY-MM-DD)",
-        latest.date
-    );
     let base = format!("{SOURCES_DIR}/{}", source.name);
     let mut notes = Vec::new();
     let mut copies = Vec::new();
@@ -255,31 +258,117 @@ fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Source
         if copy != *current {
             notes.push(ieee_note(registry, &old, &kept));
         }
+        copies.push((file.to_owned(), copy));
+    }
+    let writes = move_copies(source, into, &latest.date, copies)?;
+    Ok(SourceUpdate { notes, writes })
+}
+
+/// Moves the endoflife.date copies of the candidate, `into`, to the
+/// products of `latest`, as [`move_copies`] does. The notes say how the
+/// products differ from those of `main`, `source`.
+fn update_endoflife(source: &Source, into: &Source, latest: &Latest) -> Result<SourceUpdate> {
+    let dir = latest
+        .endoflife
+        .as_deref()
+        .context("the products of endoflife.date were not given")?;
+    let base = format!("{SOURCES_DIR}/{}", source.name);
+    let mut notes = Vec::new();
+    let mut copies = Vec::new();
+    for product in endoflife::PRODUCTS {
+        let path = dir.join(endoflife::download_file(product));
+        let bytes = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+        let new = endoflife::parse_download(product, &bytes)
+            .with_context(|| format!("reading the product {product} {}", path.display()))?;
+        let copy = endoflife::write_copy(&new)?;
+        let file = endoflife::copy_file(product);
+        let current = source
+            .copies
+            .get(&file)
+            .with_context(|| format!("{base}/{COPIES_DIR}/{file} is not listed"))?;
+        let old = endoflife::parse_copy(current)
+            .with_context(|| format!("reading {base}/{COPIES_DIR}/{file}"))?;
+        ensure!(
+            new.len() * 100 >= old.len() * MIN_KEPT_PERCENT,
+            "the product {product} has {} releases, under {MIN_KEPT_PERCENT}% of the {} of the committed copy: it looks cut short",
+            new.len(),
+            old.len()
+        );
+        if copy != *current {
+            notes.push(endoflife_note(product, &old, &new));
+        }
         copies.push((file, copy));
     }
+    let writes = move_copies(source, into, &latest.date, copies)?;
+    Ok(SourceUpdate { notes, writes })
+}
 
-    let mut writes = Vec::new();
-    if copies
+/// Says how a product changed: its releases, and those added, removed and
+/// given another end of support.
+fn endoflife_note(product: &str, old: &[endoflife::Release], new: &[endoflife::Release]) -> String {
+    let days = |releases: &[endoflife::Release]| -> BTreeMap<String, Option<String>> {
+        releases
+            .iter()
+            .map(|release| (release.release.clone(), release.eol.clone()))
+            .collect()
+    };
+    let (old_days, new_days) = (days(old), days(new));
+    let added = new_days
+        .keys()
+        .filter(|name| !old_days.contains_key(*name))
+        .count();
+    let removed = old_days
+        .keys()
+        .filter(|name| !new_days.contains_key(*name))
+        .count();
+    let moved = new_days
         .iter()
-        .all(|(file, copy)| into.copies.get(*file) == Some(copy))
-    {
-        return Ok(SourceUpdate { notes, writes });
+        .filter(|(name, day)| old_days.get(*name).is_some_and(|old| old != *day))
+        .count();
+    format!(
+        "`{}` `{product}`: 판 {}개 → {}개, {added}개 더해짐, {removed}개 없어짐, {moved}개의 지원 종료일이 바뀜",
+        endoflife::SOURCE,
+        old.len(),
+        new.len()
+    )
+}
+
+/// Returns the files to write to move the committed copies of the
+/// candidate, `into`, to `copies`, each given by name: none when it already
+/// has them. When they are the copies of `main`, `source`, the candidate
+/// goes back to `main`'s version; else it takes `date`.
+fn move_copies(
+    source: &Source,
+    into: &Source,
+    date: &str,
+    copies: Vec<(String, Vec<u8>)>,
+) -> Result<Vec<(String, Vec<u8>)>> {
+    ensure!(is_iso_date(date), "{date:?} is not a date (YYYY-MM-DD)");
+    let same = |described: &Source| {
+        copies
+            .iter()
+            .all(|(file, copy)| described.copies.get(file) == Some(copy))
+    };
+    let mut writes = Vec::new();
+    if same(into) {
+        return Ok(writes);
     }
-    let (version, files) = if notes.is_empty() {
+    let (version, files) = if same(source) {
         (source.version.as_str(), source.files.clone())
     } else {
         let mut files: Vec<_> = copies
             .iter()
             .map(|(file, copy)| SourceFile {
-                name: (*file).to_owned(),
+                name: file.clone(),
                 sha256: sha256_hex(copy),
             })
             .collect();
         files.sort_unstable_by(|a, b| a.name.cmp(&b.name));
-        (latest.date.as_str(), files)
+        (date, files)
     };
+    let base = format!("{SOURCES_DIR}/{}", source.name);
     for (file, copy) in copies {
-        if into.copies.get(file) != Some(&copy) {
+        if into.copies.get(&file) != Some(&copy) {
             writes.push((format!("{base}/{COPIES_DIR}/{file}"), copy));
         }
     }
@@ -287,7 +376,7 @@ fn update_ieee(source: &Source, into: &Source, latest: &Latest) -> Result<Source
         .description(version, files)
         .context("writing source.json")?;
     writes.push((format!("{base}/{DESCRIPTION}"), description));
-    Ok(SourceUpdate { notes, writes })
+    Ok(writes)
 }
 
 /// Says how a list changed: its rows, and its prefixes added, removed and
@@ -535,16 +624,29 @@ fn summary(
             .collect()
     };
     let before = unmapped(old);
-    let newly: Vec<_> = unmapped(new)
+    let (releases, newly): (Vec<_>, Vec<_>) = unmapped(new)
         .into_iter()
         .filter(|name| !before.contains(name))
-        .map(|(source, Unmapped { table, name })| format!("{source}\t{table}\t{name}"))
-        .collect();
+        .partition(|(source, _)| source == endoflife::SOURCE);
+    let in_lines = |names: Vec<(String, Unmapped)>| -> Vec<String> {
+        names
+            .into_iter()
+            .map(|(source, Unmapped { table, name })| format!("{source}\t{table}\t{name}"))
+            .collect()
+    };
     section(
         &mut text,
         "새로 대응이 없어진 이름",
         "원천, 그 이름을 대응할 대응표, 원천의 이름입니다. 대응을 더하려면 이 PR에 대응표의 행을 더하는 커밋을 올립니다.",
-        &newly,
+        &in_lines(newly),
+    );
+    section(
+        &mut text,
+        "새로 모르는 버전이 된 판",
+        &format!(
+            "`main`의 원천에서는 없었거나 알던 판으로, 지원 종료일 행을 만들지 못했습니다. 줄마다 원천, 그 판을 모르는 표, 원천의 제품과 판입니다. 행을 만들려면 이 PR에 `normalize.jsonl`의 버전이나 `{EOL_MAP}`의 행을 더하는 커밋을 올립니다."
+        ),
+        &in_lines(releases),
     );
 
     let (lost, moved) = oui_changes(old, new, after);

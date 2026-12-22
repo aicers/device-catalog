@@ -710,9 +710,12 @@ Where the crate handles key material or secrets:
 
 ## Sources and their weekly update
 
-- The pack takes from three public sources under `sources/`: `ieee-ra`
+- The pack takes from four public sources under `sources/`: `ieee-ra`
   (the IEEE MA-L, MA-M and MA-S lists, as committed copies under
-  `sources/ieee-ra/files/`), `recog` (Rapid7 Recog's DHCP vendor class,
+  `sources/ieee-ra/files/`), `endoflife-date` (endoflife.date's release
+  names and end of security support dates of Windows, Windows Server, macOS,
+  Ubuntu, Debian and FreeBSD, as committed copies under
+  `sources/endoflife-date/files/`), `recog` (Rapid7 Recog's DHCP vendor class,
   mDNS device-info and SSH banner fingerprints, and the HTTP server
   fingerprints of `xml/http_servers.xml` whose pattern has `UPnP`, which
   become SSDP rules) and `uap-core`
@@ -723,7 +726,8 @@ Where the crate handles key material or secrets:
 - A name a source writes reaches the pack only through a mapping table:
   `tables/vendor_map.jsonl` (company names of `ieee-ra` and `recog`),
   `tables/os_map.jsonl` and `tables/device_type_map.jsonl` (Recog's OS and
-  device params) and `tables/products.jsonl` (product names). An unmapped
+  device params), `tables/products.jsonl` (product names) and
+  `tables/eol_map.jsonl` (endoflife.date's products and releases). An unmapped
   name is left out and listed in `dist/dropped.jsonl`. A table that maps
   to a name not in `tables/normalize.jsonl` stops the build. A new table
   goes in the list `build/src/catalog.rs` checks and in `docs/FORMAT.md`;
@@ -733,28 +737,40 @@ Where the crate handles key material or secrets:
   `tables/products.jsonl` name must be one a sample shows, and so must the
   OS version of a `tables/ua_map.jsonl` row with an `os_major`. The build
   checks each sample against the pinned uap-core.
-- `tables/eol.jsonl` holds the day support of an OS ends. A row may name an
-  OS version that only a source rule adds to the pack's `normalize.jsonl`.
-  `check` reads no source rules, so only `build` refuses an unknown version.
-- `update-sources.yml` runs every Monday and by hand. It fetches the
-  latest IEEE lists and the latest commit of `recog` and `uap-core`
-  (`build/scripts/fetch-latest.sh`), and `device-catalog update` moves a
-  source only when what the build reads of it changed: the sorted IEEE
-  copy, or a Recog or uap-core file the build reads or the source's
-  license file. Of Recog's `xml/http_servers.xml` the build reads only the
-  UPnP fingerprints, so a change to the other HTTP server fingerprints
-  alone changes nothing. A new commit, a new line order, new addresses or
-  a new download date alone change nothing. When an update pull request
-  is open (`build/scripts/find-update-pr.sh`), the updated sources are written
-  into, and built on, the head of its branch with the commits people added
-  to it (`--into`); otherwise into the commit of `main` the run started
-  from. Whether a source is written is judged against that candidate: one
-  whose files the build reads are already those of the latest version
-  keeps its pin or its IEEE copies and date, and one whose latest version
-  reads as `main`'s goes back to `main`'s. It builds a pack from the
+- `tables/eol.jsonl` holds the days support of an OS ends that are written
+  by hand, and is empty while `endoflife-date` gives every one: a row here
+  takes the place of the source's row for the same name and version. A row
+  may name an OS version that only a source rule adds to the pack's
+  `normalize.jsonl`. `check` reads no source rules, so only `build` refuses
+  an unknown version. A row without a version is refused when a row for a
+  version of its name has another day.
+- A release of `endoflife-date` whose version the pack does not know gives no
+  row and is listed in `dist/dropped.jsonl`; it never stops a build or an
+  update. To give a new version of Windows or macOS its row, add the version
+  to `tables/normalize.jsonl`, or, for a new OS name, add the name there and
+  a row to `tables/eol_map.jsonl`.
+- `update-sources.yml` runs every Monday and by hand. It fetches the latest
+  IEEE lists, the latest products of endoflife.date and the latest commit of
+  `recog` and `uap-core` (`build/scripts/fetch-latest.sh`), and
+  `device-catalog update` moves a source only when what the build reads of
+  it changed: the sorted IEEE copy, the release names and end of support
+  dates of a product of endoflife.date, or a Recog or uap-core file the
+  build reads or the source's license file. Of Recog's
+  `xml/http_servers.xml` the build reads only the UPnP fingerprints, so a
+  change to the other HTTP server fingerprints alone changes nothing. A new
+  commit, a new line order, new addresses, another value of endoflife.date
+  or a new download date alone change nothing. When an update pull request
+  is open (`build/scripts/find-update-pr.sh`), the updated sources are
+  written into, and built on, the head of its branch with the commits people
+  added to it (`--into`); otherwise into the commit of `main` the run
+  started from. Whether a source is written is judged against that
+  candidate: one whose files the build reads are already those of the latest
+  version keeps its pin, or its copies and their date, and one whose latest
+  version reads as `main`'s goes back to `main`'s. It builds a pack from the
   sources of `main` and one from that candidate, and fails, opening and
-  changing no pull request, when a source cannot be fetched, a list is not
-  whole or shrinks under 90% of its copy, or a build fails.
+  changing no pull request, when a source cannot be fetched, a list or a
+  product of endoflife.date is not whole or shrinks under 90% of its copy,
+  or a build fails.
 - `build/scripts/propose-update.sh` then opens a pull request titled
   `chore(sources): update the pinned public sources` from a new branch
   `source-updates/<run id>`, made from the commit of `main` the update was
@@ -767,8 +783,10 @@ Where the crate handles key material or secrets:
   are the one other exception to the branch names above, and need no
   issue. The body
   summarizes each source's old and new version, the rules added, changed
-  and removed, the parsers of `ua/regexes.json` added, changed and
-  removed, the names newly left unmapped and the prefixes that lost or
+  and removed, the rows of `eol.jsonl` among them, the parsers of
+  `ua/regexes.json` added, changed and removed, the names newly left
+  unmapped, the releases of `endoflife-date` whose version is newly unknown
+  and the prefixes that lost or
   changed their vendor, compared with the pack of `main`'s sources, not
   with the highest release. Names from the sources appear only in code
   blocks.

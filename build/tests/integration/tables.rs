@@ -5,6 +5,7 @@ use std::fs;
 
 use regex::Regex;
 use serde_json::{Value, json};
+use ua_parser::{Extractor, Regexes};
 
 use crate::repo::{Repo, source};
 
@@ -172,6 +173,92 @@ fn the_windows_upnp_device_host_gives_the_family_alone() {
         assert_eq!(rule["grade"], "medium");
     }
     assert!(matching("Linux/4.9 UPnP/1.0 MiniUPnPd/1.4").is_empty());
+}
+
+/// The parsers of uap-core (Apache-2.0, Google Inc.) that read the Windows
+/// NT versions, in its order.
+fn windows_parsers() -> Value {
+    let parser = |regex: &str, major: &str| json!({"regex": regex, "os_replacement": "Windows", "os_v1_replacement": major});
+    let mut windows_8_1 = parser(r"(Win(?:dows NT |32NT\/)6\.3)", "8");
+    windows_8_1["os_v2_replacement"] = json!("1");
+    let mut windows_rt_8_1 = parser(r"(Windows NT 6\.3; ARM;)", "RT 8");
+    windows_rt_8_1["os_v2_replacement"] = json!("1");
+    json!({"user_agent_parsers": [], "device_parsers": [], "os_parsers": [
+        parser(r"(Windows (?:NT 5\.2|NT 5\.1))", "XP"),
+        parser(r"(Win(?:dows NT |32NT\/)6\.1)", "7"),
+        parser(r"(Win(?:dows NT |32NT\/)6\.0)", "Vista"),
+        parser(r"(Win 9x 4\.90)", "ME"),
+        parser(r"(Windows NT 6\.2; ARM;)", "RT"),
+        parser(r"(Win(?:dows NT |32NT\/)6\.2)", "8"),
+        windows_rt_8_1,
+        windows_8_1,
+        parser(r"(Windows NT 10\.0)", "10"),
+    ]})
+}
+
+#[test]
+fn user_agents_give_the_windows_name_of_their_nt_version() {
+    let parsers = windows_parsers().to_string();
+    let parsers: Regexes<'_> = serde_json::from_str(&parsers).unwrap();
+    let extractor = Extractor::try_from(parsers).unwrap();
+    let rules = table("ua_map.jsonl");
+    // The names of the rows that match, as a reader matches them, and how
+    // many give the family alone.
+    let matching = |user_agent: &str| -> (Vec<String>, usize) {
+        let os = extractor.extract(user_agent).1.unwrap();
+        let mut names = Vec::new();
+        let mut families = 0;
+        for row in rules.iter().filter(|row| {
+            let is = |cell: &str, value: Option<&str>| {
+                row.get(cell)
+                    .is_none_or(|cell| cell.as_str() == Some(value.unwrap_or("")))
+            };
+            row["field"] == "os"
+                && row["family"] == *os.os
+                && is("os_major", os.major.as_deref())
+                && is("os_minor", os.minor.as_deref())
+        }) {
+            assert_eq!(row["result"]["os_family"], "windows", "{row}");
+            assert_eq!(row["grade"], "medium", "{row}");
+            assert!(row["result"].get("os_version").is_none(), "{row}");
+            match row["result"].get("os_name") {
+                Some(name) => names.push(name.as_str().unwrap().to_owned()),
+                None => families += 1,
+            }
+        }
+        (names, families)
+    };
+    let samples: Vec<_> = table("ua_samples.jsonl")
+        .iter()
+        .map(|row| row["user_agent"].as_str().unwrap().to_owned())
+        .collect();
+    for (version, name) in [
+        ("5.1", Some("Windows XP")),
+        ("5.2", Some("Windows XP")),
+        ("6.0", Some("Windows Vista")),
+        ("6.1", Some("Windows 7")),
+        ("6.2", Some("Windows 8")),
+        ("6.3", Some("Windows 8.1")),
+        ("10.0", None),
+    ] {
+        let of_version: Vec<_> = samples
+            .iter()
+            .filter(|sample| sample.contains(&format!("Windows NT {version};")))
+            .collect();
+        assert!(!of_version.is_empty(), "no sample of NT {version}");
+        for sample in of_version {
+            let expected: Vec<_> = name.into_iter().map(str::to_owned).collect();
+            assert_eq!(matching(sample), (expected, 1), "{sample}");
+        }
+    }
+    // What is not one of those names stays with the family alone.
+    for other in [
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; ARM; Trident/6.0)",
+        "Mozilla/5.0 (Windows NT 6.3; ARM; Trident/7.0; rv:11.0) like Gecko",
+        "Mozilla/4.0 (compatible; MSIE 6.0; Windows 98; Win 9x 4.90)",
+    ] {
+        assert_eq!(matching(other), (Vec::new(), 1), "{other}");
+    }
 }
 
 #[test]

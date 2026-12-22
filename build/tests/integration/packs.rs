@@ -166,7 +166,7 @@ fn end_of_support_rows_are_written_in_id_order() {
         concat!(
             r#"{"id":"eol-1","os_name":"Ubuntu","os_version":"24.04","eol":"2029-05-31"}"#,
             "\n",
-            r#"{"id":"eol-2","os_name":"Ubuntu","eol":"2036-02-29"}"#,
+            r#"{"id":"eol-2","os_name":"Ubuntu","eol":"2029-05-31"}"#,
             "\n",
         )
     );
@@ -355,7 +355,7 @@ fn changes_hold_the_end_of_support_rows() {
         "eol",
         &[
             row("eol-changed", Some("24.04"), "2029-06-30"),
-            row("eol-added", None, "2029-05-31"),
+            row("eol-added", None, "2029-06-30"),
             windows,
         ],
     );

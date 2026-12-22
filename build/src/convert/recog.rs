@@ -213,6 +213,7 @@ pub(crate) fn convert(catalog: &Catalog, files: &BTreeMap<String, Vec<u8>>) -> R
     Ok(Converted {
         source: SOURCE.to_owned(),
         rules,
+        eol: Vec::new(),
         dropped,
         samples,
     })

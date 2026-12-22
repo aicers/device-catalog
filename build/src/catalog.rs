@@ -10,7 +10,7 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    maps::{DEVICE_TYPE_MAP, Maps, OS_MAP, UA_SAMPLES, VENDOR_MAP},
+    maps::{DEVICE_TYPE_MAP, EOL_MAP, Maps, OS_MAP, UA_SAMPLES, VENDOR_MAP},
     pack::to_jsonl,
     problem::{Location, Problem, Problems},
     rows::{
@@ -65,12 +65,49 @@ pub struct SourceRule {
     pub rule: Rule,
 }
 
+/// A release of a public source, and the day its support ends.
+#[derive(Clone, Debug)]
+pub struct SourceEol {
+    /// What the source calls the release.
+    pub name: String,
+    pub os_name: String,
+    /// Which versions of the OS name the release is. Without it, the
+    /// release is the OS name as a whole.
+    pub version: Option<ReleaseVersion>,
+    /// The day, or `None` when the source gives none.
+    pub eol: Option<String>,
+}
+
+/// The versions of an OS name a release of a source is.
+#[derive(Clone, Debug)]
+pub struct ReleaseVersion {
+    pub text: String,
+    /// Whether the release is also every version that adds a dot and more
+    /// to `text`.
+    pub minors: bool,
+}
+
+impl ReleaseVersion {
+    /// Returns whether the release is `version` of its OS name. Sources
+    /// write `21h2` for `21H2`, so the case of letters does not count.
+    fn covers(&self, version: &str) -> bool {
+        version
+            .split_at_checked(self.text.len())
+            .is_some_and(|(start, rest)| {
+                start.eq_ignore_ascii_case(&self.text)
+                    && (rest.is_empty() || (self.minors && rest.starts_with('.')))
+            })
+    }
+}
+
 /// The outcome of converting one source.
 #[derive(Clone, Debug)]
 pub struct Converted {
     /// The source's name in `sources/`.
     pub source: String,
     pub rules: Vec<SourceRule>,
+    /// The releases whose end of support the source gives.
+    pub eol: Vec<SourceEol>,
     /// What the conversion itself left out.
     pub dropped: Vec<Dropped>,
     /// The examples the source gives for its rules, which the rules of the
@@ -90,7 +127,8 @@ pub struct Sample {
 }
 
 /// An entry of the dropped list: a source rule left out of the pack, or
-/// one of its cells left empty.
+/// one of its cells left empty, or a release of a source that gives no end of
+/// support row.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct Dropped {
     pub source: String,
@@ -99,16 +137,18 @@ pub struct Dropped {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub field: Option<String>,
     pub reason: String,
-    /// The names of the source that no mapping table maps, which are why
-    /// the entry is there. Not written to the list.
+    /// The names of the source that no mapping table maps, or releases whose
+    /// version `normalize.jsonl` does not have, which are why the entry is
+    /// there. Not written to the list.
     #[serde(skip)]
     pub unmapped: Vec<Unmapped>,
 }
 
-/// A name of a source that a mapping table does not map.
+/// A name of a source that a mapping table does not map, or a release whose
+/// version `normalize.jsonl` does not have.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Unmapped {
-    /// The mapping table that has no row for it.
+    /// The table that has no row for it.
     pub table: &'static str,
     /// The name, as the source writes it.
     pub name: String,
@@ -169,6 +209,7 @@ impl Catalog {
             read_table(root, VENDOR_MAP, &mut problems, parse_exact),
             read_table(root, OS_MAP, &mut problems, parse_exact),
             read_table(root, DEVICE_TYPE_MAP, &mut problems, parse_exact),
+            read_table(root, EOL_MAP, &mut problems, parse_exact),
             read_table(root, UA_SAMPLES, &mut problems, parse_exact),
         );
         let eol = read_table(root, EOL, &mut problems, EolRow::parse);
@@ -270,7 +311,8 @@ impl Catalog {
     /// a hand-written one never gets this far. A source rule's OS version
     /// that `normalize.jsonl` does not have under its OS name is added to
     /// the pack's names before they are checked, so an end of support row
-    /// may be of a version only a source rule gives. Rules come back in `id`
+    /// may be of a version only a source rule gives. The releases of a source
+    /// become end of support rows as [`source_eol`] says. Rules come back in `id`
     /// order, and the added names in name and version order, so the order
     /// a source lists its rules in does not matter.
     pub(crate) fn merge(&self, converted: Vec<Converted>) -> Result<Merged, Problems> {
@@ -279,9 +321,11 @@ impl Catalog {
         let mut dropped = Vec::new();
         let mut versions = BTreeSet::new();
         let mut samples = Vec::new();
+        let mut releases = Vec::new();
         for Converted {
             source,
             rules: source_rules,
+            eol: source_releases,
             dropped: left_out,
             samples: examples,
         } in converted
@@ -294,6 +338,11 @@ impl Catalog {
                 ));
             }
             dropped.extend(left_out);
+            releases.extend(
+                source_releases
+                    .into_iter()
+                    .map(|release| (source.clone(), release)),
+            );
             for SourceRule { name, rule } in source_rules {
                 match rule.compile() {
                     Ok(_) => {
@@ -347,14 +396,18 @@ impl Catalog {
 
         let names = Names::collect(&normalize, &mut problems);
         check_rules(&rules, &names, &mut problems);
-        check_eol(&self.eol, &rules, &names, &mut problems);
+        let (from_sources, left_out) = source_eol(&releases, &self.eol, &names);
+        dropped.extend(left_out);
+        let mut eol = self.eol.clone();
+        eol.extend(from_sources);
+        check_eol(&eol, &rules, &names, &mut problems);
         check_eol_versions(&self.eol, &names, &mut problems);
         check_samples(&rules, &samples, &mut problems);
         Problems::check(problems)?;
 
         let mut rules: Vec<_> = rules.into_iter().map(|rule| rule.value).collect();
         rules.sort_unstable_by(|a, b| a.id().cmp(b.id()));
-        let mut eol: Vec<_> = self.eol.iter().map(|row| row.value.clone()).collect();
+        let mut eol: Vec<_> = eol.into_iter().map(|row| row.value).collect();
         eol.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         dropped.sort_unstable();
         Ok(Merged {
@@ -401,6 +454,7 @@ fn check_table_names(root: &Path, problems: &mut Vec<Problem>) {
             VENDOR_MAP,
             OS_MAP,
             DEVICE_TYPE_MAP,
+            EOL_MAP,
             UA_SAMPLES,
         ])
         .collect();
@@ -604,9 +658,143 @@ fn check_rules(rules: &[Located<Rule>], names: &Names<'_>, problems: &mut Vec<Pr
     }
 }
 
+/// Says what an end of support row is of.
+fn eol_subject(os_name: &str, version: Option<&str>) -> String {
+    match version {
+        Some(version) => format!("version {version:?} of {os_name:?}"),
+        None => format!("{os_name:?} without a version"),
+    }
+}
+
+/// Makes the end of support rows of the releases of the sources, each given
+/// with its source's name, and lists the releases that give none.
+///
+/// A row is of an OS name, or of one version of it that `names` has, and
+/// its day is the latest of the releases that are that version. There is
+/// none where one of those has no day, or where a row of `written`, the
+/// hand-written ones, is of the same. The `id` comes from the names of the
+/// source and the OS and from the version alone, so that a new day changes
+/// the row and not its `id`.
+fn source_eol(
+    releases: &[(String, SourceEol)],
+    written: &[Located<EolRow>],
+    names: &Names<'_>,
+) -> (Vec<Located<EolRow>>, Vec<Dropped>) {
+    let written: BTreeMap<_, _> = written
+        .iter()
+        .map(|row| {
+            let EolRow {
+                os_name,
+                os_version,
+                ..
+            } = &row.value;
+            ((os_name.as_str(), os_version.as_deref()), &row.location)
+        })
+        .collect();
+    let mut dropped = Vec::new();
+    let mut drop = |source: &str, release: &SourceEol, reason, unmapped| {
+        dropped.push(Dropped {
+            source: source.to_owned(),
+            rule: release.name.clone(),
+            field: None,
+            reason,
+            unmapped,
+        });
+    };
+
+    let mut groups: BTreeMap<(&str, &str, Option<&str>), Vec<&SourceEol>> = BTreeMap::new();
+    for (source, release) in releases {
+        let os_name = release.os_name.as_str();
+        let Some(version) = &release.version else {
+            groups
+                .entry((source, os_name, None))
+                .or_default()
+                .push(release);
+            continue;
+        };
+        let mut known = false;
+        for (_, covered) in names
+            .os_versions
+            .iter()
+            .filter(|(name, known)| *name == os_name && version.covers(known))
+        {
+            known = true;
+            groups
+                .entry((source, os_name, Some(covered)))
+                .or_default()
+                .push(release);
+        }
+        if !known {
+            let unmapped = Unmapped {
+                table: NORMALIZE,
+                name: release.name.clone(),
+            };
+            drop(
+                source,
+                release,
+                missing_version(os_name, &version.text),
+                vec![unmapped],
+            );
+        }
+    }
+
+    let mut rows = Vec::new();
+    for ((source, os_name, version), releases) in groups {
+        let subject = eol_subject(os_name, version);
+        if let Some(undated) = releases.iter().find(|release| release.eol.is_none()) {
+            for release in &releases {
+                let reason = if release.eol.is_none() {
+                    format!("the source gives no day the support of {subject} ends")
+                } else {
+                    format!("{:?}, also {subject}, has no day", undated.name)
+                };
+                drop(source, release, reason, Vec::new());
+            }
+            continue;
+        }
+        if let Some(location) = written.get(&(os_name, version)) {
+            for release in &releases {
+                let reason = format!("{subject} has a hand-written row at {location}");
+                drop(source, release, reason, Vec::new());
+            }
+            continue;
+        }
+        // ISO dates are in the order of their days.
+        let Some(eol) = releases
+            .iter()
+            .filter_map(|release| release.eol.as_ref())
+            .max()
+        else {
+            continue;
+        };
+        let mut id = format!("{source}-{}", os_name.to_lowercase().replace(' ', "-"));
+        if let Some(version) = version {
+            id.push('/');
+            id.push_str(version);
+        }
+        rows.push(Located {
+            location: Location::SourceEol {
+                source: source.to_owned(),
+                os_name: os_name.to_owned(),
+                version: version.map(str::to_owned),
+            },
+            value: EolRow {
+                id,
+                os_name: os_name.to_owned(),
+                os_version: version.map(str::to_owned),
+                eol: eol.clone(),
+                evidence: Vec::new(),
+            },
+        });
+    }
+    (rows, dropped)
+}
+
 /// Checks the end of support rows by themselves, against each other,
-/// against the `id`s of the rules and against the OS names. Whether a
-/// version is one of its OS name is for [`check_eol_versions`].
+/// against the `id`s of the rules and against the OS names. A row without a
+/// version is for every version of its name, so it must have the day of each
+/// of them that has a row. Whether a version is one of its OS name is for
+/// [`check_eol_versions`].
 fn check_eol(
     rows: &[Located<EolRow>],
     rules: &[Located<Rule>],
@@ -634,13 +822,26 @@ fn check_eol(
         }
         let version = value.os_version.as_deref();
         if let Some(first) = seen.insert((value.os_name.as_str(), version), location) {
-            let what = match version {
-                Some(version) => format!("version {version:?} of {:?}", value.os_name),
-                None => format!("{:?} without a version", value.os_name),
-            };
+            let subject = eol_subject(&value.os_name, version);
             problems.push(Problem::new(
                 location.clone(),
-                format!("{what} already has a row at {first}"),
+                format!("{subject} already has a row at {first}"),
+            ));
+        }
+    }
+    for Located { location, value } in rows.iter().filter(|row| row.value.os_version.is_none()) {
+        if let Some(other) = rows.iter().find(|row| {
+            row.value.os_name == value.os_name
+                && row.value.os_version.is_some()
+                && row.value.eol != value.eol
+        }) {
+            let subject = eol_subject(&other.value.os_name, other.value.os_version.as_deref());
+            problems.push(Problem::new(
+                location.clone(),
+                format!(
+                    "a row without a version is for every version, but its `eol` {:?} is not the {:?} of {subject} at {}",
+                    value.eol, other.value.eol, other.location
+                ),
             ));
         }
     }

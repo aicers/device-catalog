@@ -13,6 +13,12 @@ pub enum Location {
     SourceRule { source: String, rule: String },
     /// An OS version a source rule adds to the pack's `normalize.jsonl`.
     SourceVersion { os_name: String, version: String },
+    /// An end of support row made of the releases of a public source.
+    SourceEol {
+        source: String,
+        os_name: String,
+        version: Option<String>,
+    },
 }
 
 impl fmt::Display for Location {
@@ -25,6 +31,17 @@ impl fmt::Display for Location {
                 f,
                 "normalize.jsonl version {version:?} of {os_name:?}, added for a source rule"
             ),
+            Self::SourceEol {
+                source,
+                os_name,
+                version,
+            } => {
+                write!(f, "sources/{source} end of support of {os_name:?}")?;
+                match version {
+                    Some(version) => write!(f, " version {version:?}"),
+                    None => Ok(()),
+                }
+            }
         }
     }
 }

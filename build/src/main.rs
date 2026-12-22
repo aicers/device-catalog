@@ -60,7 +60,10 @@ enum Action {
         /// The directory the IEEE lists were downloaded to.
         #[arg(long)]
         ieee: PathBuf,
-        /// The day the IEEE lists were downloaded, YYYY-MM-DD.
+        /// The directory the products of endoflife.date were downloaded to.
+        #[arg(long)]
+        endoflife: PathBuf,
+        /// The day the lists and products were downloaded, YYYY-MM-DD.
         #[arg(long)]
         date: String,
         /// The latest commit of a fetched source, as name=commit.
@@ -119,6 +122,7 @@ fn main() -> Result<()> {
         } => build(&repo, &out, &cache, version, previous.as_deref())?,
         Action::Update {
             ieee,
+            endoflife,
             date,
             commits,
             summary,
@@ -127,6 +131,7 @@ fn main() -> Result<()> {
         } => {
             let latest = Latest {
                 ieee: Some(ieee),
+                endoflife: Some(endoflife),
                 date,
                 commits: parse_commits(&commits)?,
             };

@@ -3,8 +3,8 @@ name: Update sources
 # Once a week, and when run by hand, fetches the latest version of every
 # public source, and proposes the sources whose files the build reads have
 # changed as a pull request. Nothing changed, nothing is opened. A source
-# that cannot be fetched, a list that is not whole and a build that fails
-# fail the run before any pull request is opened or changed. A person
+# that cannot be fetched, a list or product that is not whole and a build
+# that fails fail the run before any pull request is opened or changed. A person
 # merges.
 #
 # Three jobs, so that only the one that opens or changes the pull request
@@ -107,8 +107,8 @@ jobs:
 
       # Builds a pack from the sources of `main` and one from the
       # candidate with the latest sources, and writes the sources that
-      # changed into the candidate. Fails on a list that is not whole and
-      # on a failed build.
+      # changed into the candidate. Fails on a list or product that is not
+      # whole and on a failed build.
       - name: Update the sources
         id: update
         env:
@@ -125,7 +125,8 @@ jobs:
             commits+=(--commit "${commit}")
           done < dist/latest/commits
           target/release/device-catalog update \
-            --ieee dist/latest/ieee-ra --date "$(date -u +%F)" \
+            --ieee dist/latest/ieee-ra \
+            --endoflife dist/latest/endoflife-date --date "$(date -u +%F)" \
             "${commits[@]}" --summary dist/update/body.md --into "${into}" \
             > dist/update/paths
           while IFS= read -r path; do

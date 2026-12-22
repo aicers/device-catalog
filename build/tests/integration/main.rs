@@ -4,6 +4,7 @@
 mod captures;
 mod checks;
 mod converts;
+mod endoflife;
 mod ieee;
 mod packs;
 mod release;

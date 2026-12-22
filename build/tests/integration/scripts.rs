@@ -3,6 +3,7 @@
 
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 
+use device_catalog_build::convert::endoflife;
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -437,6 +438,19 @@ fn the_latest_sources_are_fetched_or_the_run_fails() {
             "{text}"
         );
     }
+    for product in endoflife::PRODUCTS {
+        let file = out
+            .join("endoflife-date")
+            .join(endoflife::download_file(product));
+        assert_eq!(
+            fs::read_to_string(file).unwrap(),
+            format!("list of https://endoflife.date/api/v1/products/{product}/\n")
+        );
+    }
+    assert_eq!(
+        fs::read_dir(out.join("endoflife-date")).unwrap().count(),
+        endoflife::PRODUCTS.len()
+    );
     let commits = fs::read_to_string(out.join("commits")).unwrap();
     let lines: Vec<_> = commits.lines().collect();
     assert_eq!(lines.len(), 2);

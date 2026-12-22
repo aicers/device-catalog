@@ -126,6 +126,7 @@ fn latest(setup: &Setup, mal: &[(&str, &str)], commits: &[(&str, &str)]) -> (Tem
     }
     let latest = Latest {
         ieee: Some(dir.path().to_owned()),
+        endoflife: None,
         date: "2026-12-25".to_owned(),
         commits: pinned,
     };
@@ -780,6 +781,9 @@ fn the_update_command_prints_what_it_wrote() {
         .arg(setup.repo.path())
         .arg("update")
         .arg("--ieee")
+        .arg(dir.path())
+        // Not read: the repository has no `endoflife-date`.
+        .arg("--endoflife")
         .arg(dir.path())
         .args(["--date", &latest.date])
         .arg("--summary")

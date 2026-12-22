@@ -15,7 +15,7 @@ use tempfile::TempDir;
 /// 2026-12-18T12:32:19Z.
 pub(crate) const BUILT_AT: i64 = 1_797_597_139;
 
-const TABLES: [&str; 13] = [
+const TABLES: [&str; 14] = [
     "dhcp",
     "syn",
     "ssdp",
@@ -28,6 +28,7 @@ const TABLES: [&str; 13] = [
     "vendor_map",
     "os_map",
     "device_type_map",
+    "eol_map",
     "ua_samples",
 ];
 const FAMILIES: [&str; 8] = [
@@ -191,7 +192,7 @@ pub(crate) fn valid_rows(table: &str) -> Vec<Value> {
         "eol" => vec![
             json!({"id": "eol-1", "os_name": "Ubuntu", "os_version": "24.04", "eol": "2029-05-31",
                 "evidence": [{"kind": "document", "url": "https://example.com/ubuntu/releases"}]}),
-            json!({"id": "eol-2", "os_name": "Ubuntu", "eol": "2036-02-29", "evidence": evidence()}),
+            json!({"id": "eol-2", "os_name": "Ubuntu", "eol": "2029-05-31", "evidence": evidence()}),
         ],
         "products" => {
             vec![json!({"source": "sample", "name": "OpenSSH", "product": "openbsd:openssh"})]
@@ -212,6 +213,7 @@ pub(crate) fn converted(rules: &[(RuleFile, Value)]) -> Vec<Converted> {
     vec![Converted {
         source: "sample".to_owned(),
         rules,
+        eol: Vec::new(),
         dropped: Vec::new(),
         samples: Vec::new(),
     }]

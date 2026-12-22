@@ -1,10 +1,11 @@
 //! Turning the pinned public sources into what the pack takes from them.
 //!
-//! Each source the build knows has a converter: `ieee-ra` reads its
-//! committed copies, and `recog` and `uap-core` read files of their pinned
-//! commits, which [`fetch_inputs`] fetches. A source the build has no
+//! Each source the build knows has a converter: `ieee-ra` and
+//! `endoflife-date` read their committed copies, and `recog` and `uap-core`
+//! read files of their pinned commits, which [`fetch_inputs`] fetches. A source the build has no
 //! converter for gives nothing but its notice.
 
+pub mod endoflife;
 pub mod ieee;
 pub mod recog;
 pub mod uap;
@@ -120,6 +121,9 @@ pub fn convert(catalog: &Catalog, inputs: &Inputs) -> Result<Conversion> {
             ieee::SOURCE => conversion
                 .converted
                 .push(ieee::convert(source, &catalog.maps)?),
+            endoflife::SOURCE => conversion
+                .converted
+                .push(endoflife::convert(source, &catalog.maps)?),
             recog::SOURCE => conversion.converted.push(recog::convert(catalog, files)?),
             uap::SOURCE => {
                 let (converted, regexes) = uap::convert(catalog, files)?;
