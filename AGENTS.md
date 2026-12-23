@@ -814,15 +814,14 @@ Where the crate handles key material or secrets:
   generated regions of this file stop matching the release
   `.agent-instructions.toml` pins. Run `markdownlint-cli2`, with no
   arguments, locally before pushing a change to a Markdown file.
-- `Rust` runs these. `rust-toolchain.toml` pins the toolchain. Formatting
-  alone takes the nightly one that `ci.yml` pins as `FMT_TOOLCHAIN`,
-  because a stable `rustfmt` ignores `group_imports`. The tests need
+- `Rust` runs these. `rust-toolchain.toml` pins the toolchain, and
+  formatting uses it too: its stable `rustfmt` applies `group_imports`
+  when it is passed on the command line. The tests need
   `git` and `jq`, and reach no network: the fetched sources they build
   come from local repositories they make.
 
   ```sh
-  cargo +nightly-2026-12-01 fmt -- --check \
-    --config group_imports=StdExternalCrate
+  cargo fmt -- --check --config group_imports=StdExternalCrate
   cargo clippy --locked --all-targets -- -D warnings
   cargo test --locked
   shellcheck build/scripts/*.sh

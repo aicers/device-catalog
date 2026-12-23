@@ -50,20 +50,15 @@ jobs:
   rust:
     name: Rust
     runs-on: ubuntu-latest
-    env:
-      # `group_imports` is nightly-only, and a stable rustfmt ignores it
-      # with a warning. Pinned, so that a new nightly cannot turn the job
-      # red by itself.
-      FMT_TOOLCHAIN: nightly-2026-12-01
     steps:
       - uses: actions/checkout@v5
-      - name: Install the pinned toolchains
-        run: |
-          rustup toolchain install --no-self-update
-          rustup toolchain install "${FMT_TOOLCHAIN}" --no-self-update \
-            --profile minimal --component rustfmt
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      # `group_imports` goes on the command line rather than in
+      # `rustfmt.toml`; the stable rustfmt that `rust-toolchain.toml`
+      # pins applies it.
       - name: Check formatting
-        run: cargo "+${FMT_TOOLCHAIN}" fmt -- --check --config group_imports=StdExternalCrate
+        run: cargo fmt -- --check --config group_imports=StdExternalCrate
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
