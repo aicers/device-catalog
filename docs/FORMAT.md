@@ -480,11 +480,13 @@ row yet.
 Take build numbers and editions from Microsoft's documents, and the `NAME` of
 a Linux distribution from its own documents or release package. For
 `host_vendor.jsonl`, the evidence shows the whole text as the firmware gives
-it, in a document of the manufacturer or of Microsoft or, where there is
-none, in the system report of a machine of that manufacturer published on a
-public support site. A text without evidence is not added, and neither is a
-placeholder such as `To Be Filled By O.E.M.` nor a text that names a
-virtualization product alone, such as `VMware, Inc.` or `QEMU`.
+it, in a document of the manufacturer or of Microsoft. A benchmark report
+that the manufacturer ran on its own machine and published, such as one of
+SPEC, is a document of the manufacturer; what a user posts on a support
+forum, such as Microsoft Q&A, is not one of Microsoft or of the manufacturer.
+A text without such evidence is not added, and neither is a placeholder such
+as `To Be Filled By O.E.M.` nor a text that names a virtualization product
+alone, such as `VMware, Inc.` or `QEMU`.
 
 ### Adding captured DHCP and SYN rules
 
