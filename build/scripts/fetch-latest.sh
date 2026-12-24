@@ -23,7 +23,8 @@ for path in oui/oui.csv oui28/mam.csv oui36/oui36.csv; do
 done
 
 # `PRODUCTS` of build/src/convert/endoflife.rs.
-for product in debian freebsd macos ubuntu windows windows-server; do
+for product in almalinux amazon-linux debian freebsd macos oracle-linux rhel \
+  rocky-linux sles ubuntu windows windows-server; do
   curl --fail --silent --show-error --location --proto '=https' \
     --retry 3 --output "${dir}/endoflife-date/${product}.json" \
     "https://endoflife.date/api/v1/products/${product}/"

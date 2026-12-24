@@ -5,8 +5,9 @@ OS, vendor and role.
 
 REview classifies the devices it observes with these packs. A pack
 gathers the classification tables (MAC prefixes, DHCP, mDNS, TCP SYN,
-SSDP, SSH banner and user-agent rules, role rules, OS end of support dates
-and the normalization table) into one versioned, Ed25519-signed file. The
+SSDP, SSH banner and user-agent rules, role rules, OS end of support dates,
+the names of the operating systems and manufacturers hosts report, and the
+normalization table) into one versioned, Ed25519-signed file. The
 repository holds the public sources it pins, the tables written here, and
 the build that turns them into a pack.
 

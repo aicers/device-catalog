@@ -11,7 +11,7 @@ use crate::repo::{Repo, converted, normalize_rows, source, valid_rows};
 const RULE_TABLES: [&str; 6] = ["dhcp", "syn", "ssdp", "mdns", "roles", "ua_map"];
 
 /// Returns `row` with the cell set, or taken out when `value` is `None`.
-fn with(row: &Value, cell: &str, value: Option<Value>) -> Value {
+pub(crate) fn with(row: &Value, cell: &str, value: Option<Value>) -> Value {
     let mut row = row.clone();
     let cells = row.as_object_mut().unwrap();
     match value {
@@ -23,7 +23,7 @@ fn with(row: &Value, cell: &str, value: Option<Value>) -> Value {
 
 /// Asserts that `row`, put on the second line of the table, is refused for
 /// `reason` with the table and that line named.
-fn assert_refused(table: &str, row: &Value, reason: &str) {
+pub(crate) fn assert_refused(table: &str, row: &Value, reason: &str) {
     let repo = Repo::new();
     let mut first = valid_rows(table)[0].clone();
     if let Some(id) = first.get_mut("id") {
@@ -51,7 +51,10 @@ fn this_repository_passes() {
 #[test]
 fn valid_rows_of_every_table_pass() {
     let repo = Repo::new();
-    for table in RULE_TABLES.iter().chain(&["products", "eol"]) {
+    for table in RULE_TABLES
+        .iter()
+        .chain(&["products", "eol", "host_os", "host_vendor"])
+    {
         repo.table(table, &valid_rows(table));
     }
     assert_eq!(repo.problems(), [""; 0]);
@@ -390,7 +393,10 @@ fn repeated_ids_are_refused_across_files() {
 
 #[test]
 fn hand_written_rules_need_an_id_and_evidence() {
-    for table in RULE_TABLES.into_iter().chain(["eol"]) {
+    for table in RULE_TABLES
+        .into_iter()
+        .chain(["eol", "host_os", "host_vendor"])
+    {
         let row = &valid_rows(table)[0];
         assert_refused(table, &with(row, "id", None), "missing field `id`");
         assert_refused(table, &with(row, "evidence", None), "needs `evidence`");

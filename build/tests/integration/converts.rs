@@ -718,6 +718,7 @@ fn operating_systems_are_mapped_from_vendor_family_and_product() {
         versions,
         [
             json!({"kind": "os_version", "value": "24.04", "os_name": "Ubuntu"}),
+            json!({"kind": "os_version", "value": "24H2", "os_name": "Windows 11"}),
             json!({"kind": "os_version", "value": "18.04", "os_name": "Ubuntu"}),
             json!({"kind": "os_version", "value": "20.04", "os_name": "Ubuntu"}),
         ]

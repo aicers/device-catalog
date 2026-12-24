@@ -103,6 +103,13 @@ pub struct EolMapRow {
         skip_serializing_if = "Option::is_none"
     )]
     pub minor_versions: Option<bool>,
+    /// What is put after the version the capture group finds, as it is.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub version_suffix: Option<String>,
 }
 
 /// A row of `ua_samples.jsonl`: a user agent, and the families ua-parser
@@ -397,13 +404,31 @@ impl Maps {
             if groups > 1 {
                 messages.push("`release` has more than one capture group".to_owned());
             }
-            if value.os_name.is_none() && (groups > 0 || value.minor_versions.is_some()) {
+            let version_cell = [
+                ("minor_versions", value.minor_versions.is_some()),
+                ("version_suffix", value.version_suffix.is_some()),
+            ]
+            .into_iter()
+            .find_map(|(cell, is_there)| is_there.then_some(cell));
+            if value.os_name.is_none() && (groups > 0 || version_cell.is_some()) {
                 messages.push("a version needs an `os_name`".to_owned());
-            } else if groups == 0 && value.minor_versions.is_some() {
-                messages.push(
-                    "`minor_versions` needs a capture group of `release` for the version"
-                        .to_owned(),
-                );
+            } else if groups == 0
+                && let Some(cell) = version_cell
+            {
+                messages.push(format!(
+                    "`{cell}` needs a capture group of `release` for the version"
+                ));
+            }
+            if value.minor_versions.is_some() && value.version_suffix.is_some() {
+                messages
+                    .push("`version_suffix` and `minor_versions` do not go together".to_owned());
+            }
+            if value
+                .version_suffix
+                .as_ref()
+                .is_some_and(|suffix| suffix.trim().is_empty())
+            {
+                messages.push("`version_suffix` is blank".to_owned());
             }
             once(
                 &mut seen,

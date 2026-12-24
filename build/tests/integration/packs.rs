@@ -11,12 +11,14 @@ use serde_json::{Value, json};
 
 use crate::repo::{BUILT_AT, Repo, converted, evidence, source, valid_rows};
 
-const FILES: [&str; 16] = [
+const FILES: [&str; 18] = [
     "NOTICE",
     "changes.json",
     "dhcp.jsonl",
     "dhcp_vendor_class.jsonl",
     "eol.jsonl",
+    "host_os.jsonl",
+    "host_vendor.jsonl",
     "manifest.json",
     "mdns.jsonl",
     "normalize.jsonl",
@@ -31,8 +33,17 @@ const FILES: [&str; 16] = [
 ];
 
 /// The tables whose rows reach the pack as they are, without their evidence.
-const TABLES: [&str; 8] = [
-    "dhcp", "syn", "ssdp", "mdns", "roles", "ua_map", "products", "eol",
+const TABLES: [&str; 10] = [
+    "dhcp",
+    "syn",
+    "ssdp",
+    "mdns",
+    "roles",
+    "ua_map",
+    "products",
+    "eol",
+    "host_os",
+    "host_vendor",
 ];
 
 /// A repository with rows in every table.
@@ -185,7 +196,7 @@ fn the_manifest_names_the_build_its_files_and_its_sources() {
     // `Pack::read` has checked the digests of the files.
     let pack = repo.pack("20261218.1", Vec::new(), None);
     let manifest = serde_json::to_value(&pack.manifest).unwrap();
-    assert_eq!(manifest["format"], 2);
+    assert_eq!(manifest["format"], 3);
     assert_eq!(manifest["version"], "20261218.1");
     assert_eq!(manifest["built_at"], "2026-12-18T12:32:19Z");
     assert_eq!(
@@ -366,20 +377,39 @@ fn changes_hold_the_end_of_support_rows() {
     );
 }
 
-/// Returns a pack file of this build with another `format` in its manifest.
-fn in_format(pack: &[u8], format: u8) -> Vec<u8> {
-    let mut tar = zstd::decode_all(pack).unwrap();
-    let text = b"\"format\": 2,";
-    let at = tar
-        .windows(text.len())
-        .position(|window| window == text)
-        .unwrap();
-    tar[at + text.len() - 2] = b'0' + format;
-    zstd::bulk::compress(&tar, 1).unwrap()
+/// The files formats 1 and 2 do not have.
+const HOST_FILES: [&str; 2] = ["host_os.jsonl", "host_vendor.jsonl"];
+
+/// Returns a pack file of this build as one of another `format`: with that
+/// in its manifest and without the files `left_out`.
+fn in_format(pack: &[u8], format: u32, left_out: &[&str]) -> Vec<u8> {
+    let Pack {
+        mut manifest,
+        mut files,
+        ..
+    } = Pack::read(pack).unwrap();
+    manifest.format = format;
+    for name in left_out {
+        manifest.files.remove(*name).unwrap();
+        files.remove(*name).unwrap();
+    }
+    files.insert(
+        "manifest.json".to_owned(),
+        serde_json::to_vec(&manifest).unwrap(),
+    );
+    let mut archive = tar::Builder::new(Vec::new());
+    for (name, bytes) in &files {
+        let mut header = tar::Header::new_ustar();
+        header.set_size(u64::try_from(bytes.len()).unwrap());
+        archive
+            .append_data(&mut header, name, bytes.as_slice())
+            .unwrap();
+    }
+    zstd::bulk::compress(&archive.into_inner().unwrap(), 1).unwrap()
 }
 
 #[test]
-fn the_previous_pack_may_be_of_format_1_or_2() {
+fn the_previous_pack_may_be_of_format_1_2_or_3() {
     let repo = Repo::new();
     for table in ["dhcp", "syn", "ssdp", "mdns", "roles", "products"] {
         repo.table(table, &valid_rows(table));
@@ -397,25 +427,43 @@ fn the_previous_pack_may_be_of_format_1_or_2() {
         .pack;
 
     repo.table("ua_map", &valid_rows("ua_map"));
-    repo.table("eol", &valid_rows("eol"));
-    for format in [1, 2] {
-        let previous = Pack::read(&in_format(&released, format)).unwrap();
-        assert_eq!(previous.manifest.format, u32::from(format));
+    for table in ["eol", "host_os", "host_vendor"] {
+        repo.table(table, &valid_rows(table));
+    }
+    for (format, left_out) in [(1, &HOST_FILES[..]), (2, &HOST_FILES), (3, &[])] {
+        let previous = Pack::read(&in_format(&released, format, left_out)).unwrap();
+        assert_eq!(previous.manifest.format, format);
         let pack = repo.pack("20261218.1", converted(&rules), Some(&previous));
-        assert_eq!(pack.manifest.format, 2);
+        assert_eq!(pack.manifest.format, 3);
         let changes = changes(&pack);
         assert_eq!(changes.previous_version.as_deref(), Some("20261217.1"));
         assert_eq!(
             serde_json::to_value(changes.rules).unwrap(),
-            json!({"added": ["eol-1", "eol-2", "ua-3", "ua-4", "ua-5"], "changed": [], "removed": []})
+            json!({"added": ["eol-1", "eol-2", "host-os-1", "host-os-2", "host-vendor-1",
+                "ua-3", "ua-4", "ua-5"], "changed": [], "removed": []})
         );
     }
-    for format in [0, 3] {
-        let error = Pack::read(&in_format(&released, format))
+    for format in [0, 4] {
+        let error = Pack::read(&in_format(&released, format, &[]))
             .unwrap_err()
             .to_string();
         assert!(
-            error.contains(&format!("the pack has format {format}, not one of [1, 2]")),
+            error.contains(&format!(
+                "the pack has format {format}, not one of [1, 2, 3]"
+            )),
+            "{error}"
+        );
+    }
+
+    // A pack of format 3 has both files.
+    for name in HOST_FILES {
+        let previous = Pack::read(&in_format(&released, 3, &[name])).unwrap();
+        let error = repo
+            .build("20261218.1", Vec::new(), Some(&previous))
+            .unwrap_err();
+        let error = format!("{error:#}");
+        assert!(
+            error.contains(&format!("the pack has no {name}")),
             "{error}"
         );
     }

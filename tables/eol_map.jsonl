@@ -1,4 +1,8 @@
+{"source":"endoflife-date","product":"windows","release":"10-([^-]+)-iot-lts","os_name":"Windows 10","version_suffix":" IoT LTSC"}
+{"source":"endoflife-date","product":"windows","release":"10-([^-]+)(?:-.+)?-lts","os_name":"Windows 10","version_suffix":" LTSC"}
 {"source":"endoflife-date","product":"windows","release":"10-([^-]+)(?:-.+)?","os_name":"Windows 10"}
+{"source":"endoflife-date","product":"windows","release":"11-([^-]+)-iot-lts","os_name":"Windows 11","version_suffix":" IoT LTSC"}
+{"source":"endoflife-date","product":"windows","release":"11-([^-]+)(?:-.+)?-lts","os_name":"Windows 11","version_suffix":" LTSC"}
 {"source":"endoflife-date","product":"windows","release":"11-([^-]+)(?:-.+)?","os_name":"Windows 11"}
 {"source":"endoflife-date","product":"windows","release":"8\\.1(?:-.+)?","os_name":"Windows 8.1"}
 {"source":"endoflife-date","product":"windows","release":"8(?:-.+)?","os_name":"Windows 8"}
@@ -21,3 +25,11 @@
 {"source":"endoflife-date","product":"debian","release":"(\\d+)","os_name":"Debian","minor_versions":true}
 {"source":"endoflife-date","product":"debian","release":"(.+)","os_name":"Debian"}
 {"source":"endoflife-date","product":"freebsd","release":"(.+)","os_name":"FreeBSD"}
+{"source":"endoflife-date","product":"rhel","release":"(.+)","os_name":"Red Hat Enterprise Linux"}
+{"source":"endoflife-date","product":"rocky-linux","release":"(.+)","os_name":"Rocky Linux"}
+{"source":"endoflife-date","product":"almalinux","release":"(.+)","os_name":"AlmaLinux"}
+{"source":"endoflife-date","product":"oracle-linux","release":"(.+)","os_name":"Oracle Linux"}
+{"source":"endoflife-date","product":"sles","release":"(12|15)\\.0","os_name":"SUSE Linux Enterprise Server"}
+{"source":"endoflife-date","product":"sles","release":"(.+)","os_name":"SUSE Linux Enterprise Server"}
+{"source":"endoflife-date","product":"amazon-linux","release":"\\d{4}\\.\\d{2}"}
+{"source":"endoflife-date","product":"amazon-linux","release":"(.+)","os_name":"Amazon Linux"}

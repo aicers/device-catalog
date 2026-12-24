@@ -1,7 +1,7 @@
 # Pack, table and source format
 
 What a classification pack holds, and what the files under `tables/` and
-`sources/` hold that it is built from. This is pack format 2.
+`sources/` hold that it is built from. This is pack format 3.
 
 The build in `build/` is the authority on what is refused. A refusal
 names the file and line where there is one, as for a row of a table.
@@ -69,9 +69,10 @@ rows.
 
 A rule is a row with an `id`, which is not blank and which no other rule
 of the pack has, whatever its file, nor a row of
-[`eol.jsonl`](#eoljsonl). An `id` stays with its rule from one version to
-the next, because `changes.json` tells rules apart by it. Rules are written
-in `id` order.
+[`eol.jsonl`](#eoljsonl), [`host_os.jsonl`](#host_osjsonl) or
+[`host_vendor.jsonl`](#host_vendorjsonl). An `id` stays with its rule from
+one version to the next, because `changes.json` tells rules apart by it.
+Rules are written in `id` order.
 
 An optional condition that is not there is not compared. Regular
 expressions are those of the Rust `regex` crate with its default settings,
@@ -265,16 +266,18 @@ of [`endoflife-date`](#endoflife-date-eoljsonl). Rows are written in `id`
 order.
 
 - `id`: as a [rule](#rules) has one: not blank, and no rule of the pack and
-  no other row of this file has the same one. It stays with its row from
-  one version of the pack to the next.
+  no other row of this file, `host_os.jsonl` or `host_vendor.jsonl` has the
+  same one. It stays with its row from one version of the pack to the next.
 - `os_name`: an `os_name` of `normalize.jsonl`
 - `os_version?`: a version under that name in the pack's `normalize.jsonl`,
   so it may be one only a source rule adds. Without it, the row is for
   every version of the name, and is refused when a row for one of those
   versions has another `eol`.
 - `eol`: the day standard security support ends (`YYYY-MM-DD`, a calendar
-  date). Where editions or long-term servicing releases have different
-  days, it is the latest of them. Paid extended support does not count.
+  date). Where editions have different days, it is the latest of them. Paid
+  extended support does not count. The long-term servicing releases of
+  Windows 10 and 11 are versions of their own, such as `21H2 LTSC` and
+  `21H2 IoT LTSC`, and their days are not in that of `21H2`.
 
 No two rows have the same `os_name` and `os_version`, and an `os_name` has
 at most one row without an `os_version`.
@@ -283,6 +286,70 @@ A reader that has a name and a version looks for the row with both first,
 and for the name's row without an `os_version` only when there is none. One
 that has a name alone looks for the row without an `os_version`. When there
 is no such row, the pack does not say when support ends.
+
+#### `host_os.jsonl`
+
+The OS name and version that what a host reports of its own operating system
+stands for: the rows of `tables/host_os.jsonl`, in `id` order. An enrolled
+Windows host reports its product name, such as `Windows 10 Pro`, its build,
+such as `19045.4170`, and its `EditionID`, and a Linux host the `NAME` and
+`VERSION_ID` of its os-release.
+
+- `id`: as in [`eol.jsonl`](#eoljsonl)
+- `os_family`: `windows` or `linux`. The row matches hosts of that family
+  alone.
+- `name`: not blank. For Windows, what the product name starts with. For
+  Linux, the whole `NAME`.
+- `build?`: only for Windows, a number from 0 to 4294967295. It is the part
+  of the host's build before its first dot.
+- `editions?`: only for Windows, a list of `EditionID`s, not empty and none
+  blank. The host's is one of them.
+- `version_parts?`: only for Linux, a number from 1. The version is the
+  first so many parts of `VERSION_ID`, split at its dots, or all of them
+  when it has fewer.
+- `os_name`: an `os_name` of `normalize.jsonl` whose family is `os_family`
+- `os_version?`: only for Windows, a version under that name in the pack's
+  `normalize.jsonl`. Without it, the row gives the name alone.
+
+A reader reads the rows this way:
+
+- Every text is compared without regard to case and to whitespace around it.
+  A cell that is left out is not compared. A row with a cell the host does
+  not report does not match.
+- When several rows match, one with `editions` goes first, then the one with
+  the longer `name`, then one with a `build`.
+- For Linux, a version that `normalize.jsonl` does not have under the
+  `os_name`, or a row without `version_parts`, gives the name alone.
+
+No two rows have the same `os_family`, `name` and `build`, one without a
+`build` being the same as another without one, when neither has `editions` or
+both have one edition in common. The names, builds and editions are compared
+as above.
+
+A reader refuses the whole pack for a row that breaks any of the above. It
+would take the following, and give hosts a wrong name or version by it, so
+`check` alone keeps them out:
+
+- A row with `editions` and no `build`. It goes before every other row, so
+  hosts of every build would be given its one version.
+- A row whose `name` is the start of a longer OS name of Windows in
+  `normalize.jsonl`, other than the row's own `os_name`, unless builds tell
+  the two apart. `Windows Server 2012` is also how
+  `Windows Server 2012 R2 Standard` starts, so without them such a host is
+  given the shorter name. The row must have a `build`, the table must have a
+  row with a `build` whose `name` and `os_name` are both the longer name, and
+  no row of the longer name has the same `build`.
+
+#### `host_vendor.jsonl`
+
+The vendor that the manufacturer text of a host's SMBIOS stands for: the rows
+of `tables/host_vendor.jsonl`, in `id` order.
+
+- `id`: as in [`eol.jsonl`](#eoljsonl)
+- `match`: the whole text, as in `Dell Inc.`; not blank. It is compared
+  without regard to case and to whitespace around it, and no two rows have
+  the same one. A text with anything more does not match.
+- `vendor`: a `vendor` of `normalize.jsonl`
 
 #### `ua/regexes.json`
 
@@ -302,7 +369,7 @@ The copyright notice and license text of every source.
 
 #### `manifest.json`
 
-- `format`: 2
+- `format`: 3
 - `version`: the pack's version
 - `built_at`: the committer time of the commit the pack was built from, in
   RFC 3339 and UTC
@@ -319,16 +386,21 @@ What differs from the previous pack.
 
 - `previous_version`: that pack's version, or `null` when there is none
 - `rules`: the `id`s `added`, `changed` and `removed`, of the rules and of
-  the rows of `eol.jsonl` alike. Without a previous pack every one is added.
+  the rows of `eol.jsonl`, `host_os.jsonl` and `host_vendor.jsonl` alike.
+  Without a previous pack every one is added.
 - `sources`: a `{ name, from, to }` for each source whose version differs.
   `from` is `null` for a new source, and `to` for one that is gone.
 
 The previous pack is the highest release below the version being built.
-For a build without a tag it is the highest release. It may be of format 1
-or 2, and a pack of any other format is refused. Rows are compared by their
+For a build without a tag it is the highest release. It may be of format 1,
+2 or 3, and a pack of any other format is refused. Rows are compared by their
 cells, so a rule that is the same in both formats is not changed.
 
-### Format 1
+### Formats 1 and 2
+
+Format 3 adds the files `host_os.jsonl` and `host_vendor.jsonl`, which are
+always there. Every other file and cell is as in format 2. A reader of
+format 2 alone refuses a pack of format 3.
 
 Format 2 adds the `os_major` and `os_minor` cells of `ua_map.jsonl` and the
 rows of `eol.jsonl`, which was always empty in format 1. Everything else is
@@ -348,18 +420,18 @@ sources at the same versions, give the same bytes.
 ## `tables/`: what people write
 
 The tables are `dhcp.jsonl`, `syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`,
-`roles.jsonl`, `ua_map.jsonl`, `normalize.jsonl`, `products.jsonl` and
-`eol.jsonl`, each with the rows of the pack file of the same name, and the
-mapping tables `vendor_map.jsonl`, `os_map.jsonl`,
+`roles.jsonl`, `ua_map.jsonl`, `normalize.jsonl`, `products.jsonl`,
+`eol.jsonl`, `host_os.jsonl` and `host_vendor.jsonl`, each with the rows of
+the pack file of the same name, and the mapping tables `vendor_map.jsonl`, `os_map.jsonl`,
 `device_type_map.jsonl` and `eol_map.jsonl` and the samples
 `ua_samples.jsonl`, which are not put in the pack. The other rule files
-come from sources alone. All fourteen are always there, with no blank lines
+come from sources alone. All sixteen are always there, with no blank lines
 and no other files beside them. A file or directory whose name starts with
 a dot is the exception: it is ignored, and never put in the pack, so it
 cannot be a table.
 
-Rows of the first six are rules. They, and the rows of `eol.jsonl`, also
-say why they hold.
+Rows of the first six are rules. They, and the rows of `eol.jsonl`,
+`host_os.jsonl` and `host_vendor.jsonl`, also say why they hold.
 
 - `evidence`: a list with at least one entry. It is not put in the pack.
   An entry is one of:
@@ -389,11 +461,30 @@ For example, with the line broken here to fit:
 
 A regular expression here that does not compile is an error.
 
-`check` reads no source rules, so it does not refuse a row of `eol.jsonl`
-for an `os_version` that `tables/normalize.jsonl` does not have. `build`
-does, when no source rule adds the version either. Nor does `check` make
-the rows of `eol.jsonl` that come from a source, so only `build` refuses a
-row without an `os_version` that differs from one of those.
+`check` reads no source rules, so it does not refuse a row of `eol.jsonl` or
+`host_os.jsonl` for an `os_version` that `tables/normalize.jsonl` does not
+have. `build` does, when no source rule adds the version either. Nor does
+`check` make the rows of `eol.jsonl` that come from a source, so only `build`
+refuses a row without an `os_version` that differs from one of those.
+
+### Adding rows on what hosts report
+
+When a new version of Windows 10 or 11 comes out, add it to
+`normalize.jsonl` and a row with its build to `host_os.jsonl`, and, when it
+has a long-term servicing release, the `LTSC` version, and the `IoT LTSC` one
+where the days of the two differ, with a row each for their editions. A
+release once called LTSB is `LTSC` too. The row of each of the two names
+without a `build` and `editions` keeps the name of a host whose build has no
+row yet.
+
+Take build numbers and editions from Microsoft's documents, and the `NAME` of
+a Linux distribution from its own documents or release package. For
+`host_vendor.jsonl`, the evidence shows the whole text as the firmware gives
+it, in a document of the manufacturer or of Microsoft or, where there is
+none, in the system report of a machine of that manufacturer published on a
+public support site. A text without evidence is not added, and neither is a
+placeholder such as `To Be Filled By O.E.M.` nor a text that names a
+virtualization product alone, such as `VMware, Inc.` or `QEMU`.
 
 ### Adding captured DHCP and SYN rules
 
@@ -492,7 +583,8 @@ endoflife.date are. No two rows have the same `source`, `product` and
 
 - `source`
 - `product`: a product the build takes, by the name endoflife.date gives
-  it: `debian`, `freebsd`, `macos`, `ubuntu`, `windows` or
+  it: `almalinux`, `amazon-linux`, `debian`, `freebsd`, `macos`,
+  `oracle-linux`, `rhel`, `rocky-linux`, `sles`, `ubuntu`, `windows` or
   `windows-server`
 - `release`: a regular expression for the whole name of a release; not
   empty. It has at most one capture group, which holds the version. Without
@@ -502,10 +594,16 @@ endoflife.date are. No two rows have the same `source`, `product` and
 - `minor_versions?`: whether a release is also every version that has a dot
   and more after its version, as `10` of Debian is `10.0` and `10.2`. Only
   with a capture group.
+- `version_suffix?`: what is put after the version the capture group finds,
+  as it is, with the space before it: with a space and `LTSC`, the release of
+  `21h2` is the version `21H2 LTSC`. Not blank. Only with a capture group,
+  and not with `minor_versions`.
 
 The first row, in the table's order, whose `release` matches a release is
-the one for it. A row for the editions and service packs of a version is
-written so that it also matches ones to come.
+the one for it. So the rows for the long-term servicing releases of Windows
+10 and 11, whose names end in `-lts`, come before the row for the others. A
+row for the editions and service packs of a version is written so that it
+also matches ones to come.
 
 #### `ua_samples.jsonl`
 
@@ -572,9 +670,10 @@ Which sources are taken, and how:
 
 The sources, whose names the packs' readers use and which do not change:
 
-- `endoflife-date`: the products `debian`, `freebsd`, `macos`, `ubuntu`,
-  `windows` and `windows-server` of the API of `https://endoflife.date/`,
-  pinned as committed copies. MIT.
+- `endoflife-date`: the products `almalinux`, `amazon-linux`, `debian`,
+  `freebsd`, `macos`, `oracle-linux`, `rhel`, `rocky-linux`, `sles`,
+  `ubuntu`, `windows` and `windows-server` of the API of
+  `https://endoflife.date/`, pinned as committed copies. MIT.
 - `ieee-ra`: the MA-L, MA-M and MA-S lists of
   `https://standards-oui.ieee.org/`, pinned as committed copies. No terms
   of use are stated.
@@ -662,10 +761,19 @@ Every source:
   versions are those the pack's `normalize.jsonl` has under that name, the
   ones the source rules add included, compared without regard to the case of
   letters. A release none of them is gives no row.
-- The releases that are one name and version, such as the editions and
-  long-term servicing releases of `21H2` of `Windows 10`, give one row. Its
-  `eol` is the latest of their days, because the edition of a device is not
-  known. When one of them has no day, there is no row.
+- The releases that are one name and version, such as the editions of `21H2`
+  of `Windows 10`, give one row. Its `eol` is the latest of their days,
+  because the edition of a device is not known. When one of them has no day,
+  there is no row.
+- A long-term servicing release of Windows 10 or 11, whose name ends in
+  `-lts`, is not one of the editions of its version but a version of its own,
+  `21H2 LTSC` or `21H2 IoT LTSC`, which a host's edition tells apart. One
+  that is new in the source leaves the day of `21H2` as it is, and is listed
+  while `normalize.jsonl` does not have its version. `10-1507-iot` is no such
+  release, so it is `1507`.
+- `12.0` and `15.0` of `sles` are the versions `12` and `15`, as os-release
+  writes the first releases of the two. The releases of the Amazon Linux AMI,
+  such as `2018.03`, are not taken.
 - The day is the one standard security support ends. For Debian that is the
   end of LTS. Windows ESU, Ubuntu ESM and Debian ELTS, which the API gives
   as extended support, are not in it.

@@ -160,6 +160,13 @@ impl From<PrefixBits> for u8 {
     }
 }
 
+/// Returns `text` in the form REview compares what a host reports in:
+/// lowercase, and without whitespace around it.
+#[must_use]
+pub(crate) fn comparable(text: &str) -> String {
+    text.trim().to_lowercase()
+}
+
 /// Returns whether `text` is a calendar date written `YYYY-MM-DD`.
 #[must_use]
 pub(crate) fn is_iso_date(text: &str) -> bool {

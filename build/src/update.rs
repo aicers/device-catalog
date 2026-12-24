@@ -47,7 +47,7 @@ use crate::{
     },
     fetch::is_commit,
     maps::EOL_MAP,
-    pack::{self, Pack, PackRule, id_files, rule_changes, rules_by_id},
+    pack::{self, FORMAT, Pack, PackRule, id_files, rule_changes, rules_by_id},
     rows::RuleFile,
     sources::{COPIES_DIR, DESCRIPTION, SOURCES_DIR, Source, SourceFile, sha256_hex},
     version::Version,
@@ -191,7 +191,7 @@ fn build(catalog: &Catalog, cache: &Path) -> Result<Built> {
         .get(UA_REGEXES)
         .with_context(|| format!("the pack has no {UA_REGEXES}"))?;
     Ok(Built {
-        rules: rules_by_id(&pack.files)?,
+        rules: rules_by_id(&pack.files, pack.manifest.format)?,
         ua_parsers: ua_parsers(regexes).with_context(|| format!("reading {UA_REGEXES}"))?,
         dropped: built.dropped,
     })
@@ -579,7 +579,7 @@ fn summary(
         text,
         "| 파일 | 더해짐 | 바뀜 | 없어짐 |\n| --- | --- | --- | --- |"
     );
-    for file in id_files() {
+    for file in id_files(FORMAT) {
         let count = |ids: &[String]| ids.iter().filter(|id| file_of(id) == file).count();
         let counts = [
             count(&changes.added),

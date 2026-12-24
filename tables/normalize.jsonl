@@ -30,6 +30,12 @@
 {"kind":"os_name","value":"Debian","family":"linux"}
 {"kind":"os_name","value":"Raspbian","family":"linux"}
 {"kind":"os_name","value":"Fedora","family":"linux"}
+{"kind":"os_name","value":"Red Hat Enterprise Linux","family":"linux"}
+{"kind":"os_name","value":"Rocky Linux","family":"linux"}
+{"kind":"os_name","value":"AlmaLinux","family":"linux"}
+{"kind":"os_name","value":"Oracle Linux","family":"linux"}
+{"kind":"os_name","value":"SUSE Linux Enterprise Server","family":"linux"}
+{"kind":"os_name","value":"Amazon Linux","family":"linux"}
 {"kind":"os_name","value":"OpenWrt","family":"linux"}
 {"kind":"os_name","value":"FreeBSD","family":"bsd"}
 {"kind":"os_name","value":"NetBSD","family":"bsd"}
@@ -56,6 +62,11 @@
 {"kind":"os_version","value":"21H1","os_name":"Windows 10"}
 {"kind":"os_version","value":"21H2","os_name":"Windows 10"}
 {"kind":"os_version","value":"22H2","os_name":"Windows 10"}
+{"kind":"os_version","value":"1507 LTSC","os_name":"Windows 10"}
+{"kind":"os_version","value":"1607 LTSC","os_name":"Windows 10"}
+{"kind":"os_version","value":"1809 LTSC","os_name":"Windows 10"}
+{"kind":"os_version","value":"21H2 LTSC","os_name":"Windows 10"}
+{"kind":"os_version","value":"21H2 IoT LTSC","os_name":"Windows 10"}
 {"kind":"os_version","value":"21H2","os_name":"Windows 11"}
 {"kind":"os_version","value":"22H2","os_name":"Windows 11"}
 {"kind":"os_version","value":"23H2","os_name":"Windows 11"}
@@ -63,6 +74,8 @@
 {"kind":"os_version","value":"25H2","os_name":"Windows 11"}
 {"kind":"os_version","value":"26H1","os_name":"Windows 11"}
 {"kind":"os_version","value":"26H2","os_name":"Windows 11"}
+{"kind":"os_version","value":"24H2 LTSC","os_name":"Windows 11"}
+{"kind":"os_version","value":"24H2 IoT LTSC","os_name":"Windows 11"}
 {"kind":"os_version","value":"10.0","os_name":"macOS"}
 {"kind":"os_version","value":"10.1","os_name":"macOS"}
 {"kind":"os_version","value":"10.2","os_name":"macOS"}
@@ -86,11 +99,76 @@
 {"kind":"os_version","value":"15","os_name":"macOS"}
 {"kind":"os_version","value":"26","os_name":"macOS"}
 {"kind":"os_version","value":"27","os_name":"macOS"}
+{"kind":"os_version","value":"14.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"14.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"15.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"15.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"16.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"16.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"17.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"17.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"18.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"18.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"19.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"19.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"20.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"20.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"21.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"21.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"22.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"22.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"23.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"23.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"24.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"24.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"25.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"25.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"26.04","os_name":"Ubuntu"}
+{"kind":"os_version","value":"26.10","os_name":"Ubuntu"}
+{"kind":"os_version","value":"8","os_name":"Debian"}
+{"kind":"os_version","value":"9","os_name":"Debian"}
+{"kind":"os_version","value":"10","os_name":"Debian"}
+{"kind":"os_version","value":"11","os_name":"Debian"}
+{"kind":"os_version","value":"12","os_name":"Debian"}
+{"kind":"os_version","value":"13","os_name":"Debian"}
+{"kind":"os_version","value":"7","os_name":"Red Hat Enterprise Linux"}
+{"kind":"os_version","value":"8","os_name":"Red Hat Enterprise Linux"}
+{"kind":"os_version","value":"9","os_name":"Red Hat Enterprise Linux"}
+{"kind":"os_version","value":"10","os_name":"Red Hat Enterprise Linux"}
+{"kind":"os_version","value":"8","os_name":"Rocky Linux"}
+{"kind":"os_version","value":"9","os_name":"Rocky Linux"}
+{"kind":"os_version","value":"10","os_name":"Rocky Linux"}
+{"kind":"os_version","value":"8","os_name":"AlmaLinux"}
+{"kind":"os_version","value":"9","os_name":"AlmaLinux"}
+{"kind":"os_version","value":"10","os_name":"AlmaLinux"}
+{"kind":"os_version","value":"7","os_name":"Oracle Linux"}
+{"kind":"os_version","value":"8","os_name":"Oracle Linux"}
+{"kind":"os_version","value":"9","os_name":"Oracle Linux"}
+{"kind":"os_version","value":"10","os_name":"Oracle Linux"}
+{"kind":"os_version","value":"12","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"12.1","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"12.2","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"12.3","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"12.4","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"12.5","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.1","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.2","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.3","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.4","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.5","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.6","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"15.7","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"16.0","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"16.1","os_name":"SUSE Linux Enterprise Server"}
+{"kind":"os_version","value":"2","os_name":"Amazon Linux"}
+{"kind":"os_version","value":"2023","os_name":"Amazon Linux"}
 {"kind":"vendor","value":"2Wire"}
 {"kind":"vendor","value":"3Com"}
 {"kind":"vendor","value":"ABB"}
 {"kind":"vendor","value":"Abbott"}
 {"kind":"vendor","value":"Accton"}
+{"kind":"vendor","value":"Acer"}
 {"kind":"vendor","value":"Actiontec"}
 {"kind":"vendor","value":"ADB"}
 {"kind":"vendor","value":"Adtran"}
@@ -289,6 +367,7 @@
 {"kind":"vendor","value":"Sundray"}
 {"kind":"vendor","value":"Sunitec"}
 {"kind":"vendor","value":"SuperElectron"}
+{"kind":"vendor","value":"Supermicro"}
 {"kind":"vendor","value":"T&W Electronics"}
 {"kind":"vendor","value":"Tattile"}
 {"kind":"vendor","value":"TCL"}

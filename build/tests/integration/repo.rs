@@ -15,7 +15,7 @@ use tempfile::TempDir;
 /// 2026-12-18T12:32:19Z.
 pub(crate) const BUILT_AT: i64 = 1_797_597_139;
 
-const TABLES: [&str; 14] = [
+const TABLES: [&str; 16] = [
     "dhcp",
     "syn",
     "ssdp",
@@ -25,6 +25,8 @@ const TABLES: [&str; 14] = [
     "normalize",
     "products",
     "eol",
+    "host_os",
+    "host_vendor",
     "vendor_map",
     "os_map",
     "device_type_map",
@@ -129,6 +131,7 @@ pub(crate) fn normalize_rows() -> Vec<Value> {
         json!({"kind": "os_name", "value": "Ubuntu", "family": "linux"}),
         json!({"kind": "os_name", "value": "Windows 11", "family": "windows"}),
         json!({"kind": "os_version", "value": "24.04", "os_name": "Ubuntu"}),
+        json!({"kind": "os_version", "value": "24H2", "os_name": "Windows 11"}),
         json!({"kind": "vendor", "value": "Apple"}),
         json!({"kind": "product", "value": "openbsd:openssh"}),
     ]);
@@ -193,6 +196,16 @@ pub(crate) fn valid_rows(table: &str) -> Vec<Value> {
             json!({"id": "eol-1", "os_name": "Ubuntu", "os_version": "24.04", "eol": "2029-05-31",
                 "evidence": [{"kind": "document", "url": "https://example.com/ubuntu/releases"}]}),
             json!({"id": "eol-2", "os_name": "Ubuntu", "eol": "2029-05-31", "evidence": evidence()}),
+        ],
+        "host_os" => vec![
+            json!({"id": "host-os-1", "os_family": "windows", "name": "Windows 11", "build": 26100,
+                "editions": ["Professional", "Core"], "os_name": "Windows 11", "os_version": "24H2",
+                "evidence": [{"kind": "document", "url": "https://example.com/windows/releases"}]}),
+            json!({"id": "host-os-2", "os_family": "linux", "name": "Ubuntu", "version_parts": 2,
+                "os_name": "Ubuntu", "evidence": evidence()}),
+        ],
+        "host_vendor" => vec![
+            json!({"id": "host-vendor-1", "match": "Apple Inc.", "vendor": "Apple", "evidence": evidence()}),
         ],
         "products" => {
             vec![json!({"source": "sample", "name": "OpenSSH", "product": "openbsd:openssh"})]
