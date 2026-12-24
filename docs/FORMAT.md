@@ -422,8 +422,8 @@ sources at the same versions, give the same bytes.
 The tables are `dhcp.jsonl`, `syn.jsonl`, `ssdp.jsonl`, `mdns.jsonl`,
 `roles.jsonl`, `ua_map.jsonl`, `normalize.jsonl`, `products.jsonl`,
 `eol.jsonl`, `host_os.jsonl` and `host_vendor.jsonl`, each with the rows of
-the pack file of the same name, and the mapping tables `vendor_map.jsonl`, `os_map.jsonl`,
-`device_type_map.jsonl` and `eol_map.jsonl` and the samples
+the pack file of the same name, and the mapping tables `vendor_map.jsonl`,
+`os_map.jsonl`, `device_type_map.jsonl` and `eol_map.jsonl` and the samples
 `ua_samples.jsonl`, which are not put in the pack. The other rule files
 come from sources alone. All sixteen are always there, with no blank lines
 and no other files beside them. A file or directory whose name starts with
