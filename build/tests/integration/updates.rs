@@ -375,6 +375,14 @@ fn copy_dir(from: &Path, to: &Path) {
 fn the_candidate_is_built_with_what_people_added_to_it() {
     let setup = setup();
     let before = sources(&setup.repo);
+    let vendor = |id: &str, text: &str| {
+        json!({"id": id, "match": text, "vendor": "Apple",
+            "evidence": [{"kind": "document", "url": "https://example.com/smbios"}]})
+    };
+    setup.repo.table(
+        "host_vendor",
+        &[vendor("changed", "Apple"), vendor("removed", "Apple Inc.")],
+    );
     // The branch of the open update pull request: an earlier run moved
     // uap-core on it, and people mapped a company's new name and fixed the
     // license of recog.
@@ -400,6 +408,19 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
     let eol = json!({"id": "eol-1", "os_name": "Ubuntu", "eol": "2036-04-30",
         "evidence": [{"kind": "document", "url": "https://example.com/ubuntu"}]});
     fs::write(branch.path().join("tables/eol.jsonl"), format!("{eol}\n")).unwrap();
+    let vendors = [
+        vendor("changed", "Apple Computer"),
+        vendor("added", "Apple"),
+    ];
+    let vendors: String = vendors.iter().map(|row| format!("{row}\n")).collect();
+    fs::write(branch.path().join("tables/host_vendor.jsonl"), vendors).unwrap();
+    let os = json!({"id": "os", "os_family": "linux", "name": "Ubuntu", "os_name": "Ubuntu",
+        "evidence": [{"kind": "document", "url": "https://example.com/ubuntu"}]});
+    fs::write(
+        branch.path().join("tables/host_os.jsonl"),
+        format!("{os}\n"),
+    )
+    .unwrap();
 
     let ssh = SSH_XML.replace(
         "</fingerprints>",
@@ -442,6 +463,10 @@ fn the_candidate_is_built_with_what_people_added_to_it() {
     assert!(!summary.contains("New Name"), "{summary}");
     assert!(summary.contains("| `ssh.jsonl` | 1 | 0 | 0 |"), "{summary}");
     assert!(summary.contains("| `eol.jsonl` | 1 | 0 | 0 |"), "{summary}");
+    assert!(
+        summary.contains("| `host_os.jsonl` | 1 | 0 | 0 |\n| `host_vendor.jsonl` | 1 | 1 | 1 |"),
+        "{summary}"
+    );
     assert!(!summary.contains("| `oui.jsonl`"), "{summary}");
     assert!(
         summary.contains(&format!(

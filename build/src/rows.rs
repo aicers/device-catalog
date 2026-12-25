@@ -22,7 +22,7 @@ use crate::vocab::{
 const SERVICE_FORM: &str = "a service name is `_<name>._tcp` or `_<name>._udp` in lowercase, without `.local` or a trailing dot";
 
 /// What a row whose `id` is blank is refused for.
-const EMPTY_ID: &str = "`id` is empty";
+pub(crate) const EMPTY_ID: &str = "`id` is empty";
 
 /// Reads an optional cell that is there. `null` is not a way to leave a
 /// cell out.
@@ -461,6 +461,92 @@ impl EolRow {
             problems.push(format!("`eol` {:?} is not a date (YYYY-MM-DD)", self.eol));
         }
         problems
+    }
+}
+
+/// A row of `host_vendor.jsonl`: the vendor a manufacturer text of SMBIOS
+/// stands for.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostVendorRow {
+    pub id: String,
+    /// The whole text a host reports.
+    pub r#match: String,
+    pub vendor: String,
+    #[serde(default, skip_serializing)]
+    pub evidence: Vec<Evidence>,
+}
+
+impl HostVendorRow {
+    /// Parses one row.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the row is not a JSON object with the cells and
+    /// values the file takes.
+    pub fn parse(row: &[u8]) -> serde_json::Result<Self> {
+        let parsed: Self = serde_json::from_slice(row)?;
+        check_hand_written_form(&parsed, &parsed.evidence, row)?;
+        Ok(parsed)
+    }
+}
+
+/// A row of `host_os.jsonl`: the OS name and version what a host reports of
+/// its operating system stands for.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostOsRow {
+    pub id: String,
+    /// The family of the hosts the row is for: Windows or Linux.
+    pub os_family: OsFamily,
+    /// What the product name of a Windows host starts with, or the whole
+    /// `NAME` of a Linux host.
+    pub name: String,
+    /// The number before the first dot of the build. Only for Windows.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub build: Option<u32>,
+    /// The `EditionID`s of which the host has one. Only for Windows.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub editions: Option<Vec<String>>,
+    /// How many of the parts of `VERSION_ID` make the version. Only for
+    /// Linux.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub version_parts: Option<u32>,
+    pub os_name: String,
+    /// Only for Windows.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub os_version: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub evidence: Vec<Evidence>,
+}
+
+impl HostOsRow {
+    /// Parses one row.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the row is not a JSON object with the cells and
+    /// values the file takes.
+    pub fn parse(row: &[u8]) -> serde_json::Result<Self> {
+        let parsed: Self = serde_json::from_slice(row)?;
+        check_hand_written_form(&parsed, &parsed.evidence, row)?;
+        Ok(parsed)
     }
 }
 

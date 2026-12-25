@@ -4,5 +4,5 @@ https://endoflife.date/
 Copyright 2020 endoflife.date contributors
 
 The names and end of support dates of the releases of these products are
-taken from its API: debian, freebsd, macos, ubuntu, windows and
-windows-server.
+taken from its API: almalinux, amazon-linux, debian, freebsd, macos,
+oracle-linux, rhel, rocky-linux, sles, ubuntu, windows and windows-server.

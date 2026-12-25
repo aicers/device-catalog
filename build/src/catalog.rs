@@ -10,12 +10,13 @@ use std::{
 use serde::Serialize;
 
 use crate::{
+    host::{self, HOST_OS, HOST_VENDOR},
     maps::{DEVICE_TYPE_MAP, EOL_MAP, Maps, OS_MAP, UA_SAMPLES, VENDOR_MAP},
     pack::to_jsonl,
     problem::{Location, Problem, Problems},
     rows::{
-        EolRow, NormalizeKind, NormalizeRow, ProductRow, Rule, RuleFile, evidence_problems,
-        parse_exact,
+        EolRow, Evidence, HostOsRow, HostVendorRow, NormalizeKind, NormalizeRow, ProductRow, Rule,
+        RuleFile, evidence_problems, parse_exact,
     },
     sources::{self, Source},
     vocab::{Grade, OsFamily, is_product},
@@ -53,6 +54,8 @@ pub struct Catalog {
     pub(crate) normalize: Vec<Located<NormalizeRow>>,
     pub(crate) products: Vec<Located<ProductRow>>,
     pub(crate) eol: Vec<Located<EolRow>>,
+    pub(crate) host_os: Vec<Located<HostOsRow>>,
+    pub(crate) host_vendor: Vec<Located<HostVendorRow>>,
     pub(crate) maps: Maps,
     pub(crate) sources: Vec<Source>,
 }
@@ -164,6 +167,10 @@ pub(crate) struct Merged {
     pub(crate) normalize: Vec<NormalizeRow>,
     /// The end of support rows, in `id` order.
     pub(crate) eol: Vec<EolRow>,
+    /// The rows of `host_os.jsonl`, in `id` order.
+    pub(crate) host_os: Vec<HostOsRow>,
+    /// The rows of `host_vendor.jsonl`, in `id` order.
+    pub(crate) host_vendor: Vec<HostVendorRow>,
     pub(crate) dropped: Vec<Dropped>,
 }
 
@@ -191,8 +198,9 @@ impl Catalog {
     ///
     /// These are not always all the problems there are: what the rows say
     /// is checked only when every table and source could be read and parsed.
-    /// A version of `eol.jsonl` that `normalize.jsonl` does not have is not
-    /// one of them: a source rule may add it, which only a build can tell.
+    /// A version of `eol.jsonl` or `host_os.jsonl` that `normalize.jsonl`
+    /// does not have is not one of them: a source rule may add it, which only
+    /// a build can tell.
     pub fn load(root: &Path) -> Result<Self, Problems> {
         let mut problems = Vec::new();
         check_table_names(root, &mut problems);
@@ -213,6 +221,8 @@ impl Catalog {
             read_table(root, UA_SAMPLES, &mut problems, parse_exact),
         );
         let eol = read_table(root, EOL, &mut problems, EolRow::parse);
+        let host_os = read_table(root, HOST_OS, &mut problems, HostOsRow::parse);
+        let host_vendor = read_table(root, HOST_VENDOR, &mut problems, HostVendorRow::parse);
         let sources = sources::load(root, &mut problems);
         // A row that could not be read would make the checks below blame
         // the rows that refer to it.
@@ -223,26 +233,40 @@ impl Catalog {
             normalize,
             products,
             eol,
+            host_os,
+            host_vendor,
             maps,
             sources,
         };
         let mut problems = Vec::new();
+        let mut check_evidence = |location: &Location, evidence: &[Evidence]| {
+            let messages = evidence_problems(evidence, |name| catalog.has_source(name));
+            problems.extend(at(location, messages));
+        };
         for rule in &catalog.rules {
-            let messages =
-                evidence_problems(rule.value.evidence(), |name| catalog.has_source(name));
-            problems.extend(at(&rule.location, messages));
+            check_evidence(&rule.location, rule.value.evidence());
+        }
+        for row in &catalog.eol {
+            check_evidence(&row.location, &row.value.evidence);
+        }
+        for row in &catalog.host_os {
+            check_evidence(&row.location, &row.value.evidence);
+        }
+        for row in &catalog.host_vendor {
+            check_evidence(&row.location, &row.value.evidence);
+        }
+        for rule in &catalog.rules {
             if let Err(error) = rule.value.compile() {
                 problems.push(Problem::new(rule.location.clone(), error.to_string()));
             }
         }
-        for row in &catalog.eol {
-            let messages = evidence_problems(&row.value.evidence, |name| catalog.has_source(name));
-            problems.extend(at(&row.location, messages));
-        }
         catalog.check_products(&mut problems);
         let names = Names::collect(&catalog.normalize, &mut problems);
         check_rules(&catalog.rules, &names, &mut problems);
-        check_eol(&catalog.eol, &catalog.rules, &names, &mut problems);
+        check_eol(&catalog.eol, &names, &mut problems);
+        host::check_vendors(&catalog.host_vendor, &names, &mut problems);
+        host::check_oses(&catalog.host_os, &names, &mut problems);
+        catalog.check_ids(&catalog.rules, &catalog.eol, &mut problems);
         catalog
             .maps
             .check(&names, |name| catalog.has_source(name), &mut problems);
@@ -280,6 +304,35 @@ impl Catalog {
 
     pub(crate) fn has_source(&self, name: &str) -> bool {
         self.sources.iter().any(|source| source.name == name)
+    }
+
+    /// Checks that no two rows of the files of the pack whose rows have an
+    /// `id` have the same one, given its rules and end of support rows.
+    fn check_ids(
+        &self,
+        rules: &[Located<Rule>],
+        eol: &[Located<EolRow>],
+        problems: &mut Vec<Problem>,
+    ) {
+        let rules = rules.iter().map(|row| (row.value.id(), &row.location));
+        let eol = eol.iter().map(|row| (row.value.id.as_str(), &row.location));
+        let host_os = self
+            .host_os
+            .iter()
+            .map(|row| (row.value.id.as_str(), &row.location));
+        let host_vendor = self
+            .host_vendor
+            .iter()
+            .map(|row| (row.value.id.as_str(), &row.location));
+        let mut seen = HashMap::new();
+        for (id, location) in rules.chain(eol).chain(host_os).chain(host_vendor) {
+            if let Some(first) = seen.insert(id, location) {
+                problems.push(Problem::new(
+                    location.clone(),
+                    format!("id {id:?} is already used at {first}"),
+                ));
+            }
+        }
     }
 
     fn check_products(&self, problems: &mut Vec<Problem>) {
@@ -400,8 +453,25 @@ impl Catalog {
         dropped.extend(left_out);
         let mut eol = self.eol.clone();
         eol.extend(from_sources);
-        check_eol(&eol, &rules, &names, &mut problems);
-        check_eol_versions(&self.eol, &names, &mut problems);
+        check_eol(&eol, &names, &mut problems);
+        self.check_ids(&rules, &eol, &mut problems);
+        let of_eol = self.eol.iter().map(|row| {
+            let EolRow {
+                os_name,
+                os_version,
+                ..
+            } = &row.value;
+            (&row.location, os_name, os_version)
+        });
+        let of_hosts = self.host_os.iter().map(|row| {
+            let HostOsRow {
+                os_name,
+                os_version,
+                ..
+            } = &row.value;
+            (&row.location, os_name, os_version)
+        });
+        check_versions(of_eol.chain(of_hosts), &names, &mut problems);
         check_samples(&rules, &samples, &mut problems);
         Problems::check(problems)?;
 
@@ -409,17 +479,27 @@ impl Catalog {
         rules.sort_unstable_by(|a, b| a.id().cmp(b.id()));
         let mut eol: Vec<_> = eol.into_iter().map(|row| row.value).collect();
         eol.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+        let mut host_os: Vec<_> = self.host_os.iter().map(|row| row.value.clone()).collect();
+        host_os.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+        let mut host_vendor: Vec<_> = self
+            .host_vendor
+            .iter()
+            .map(|row| row.value.clone())
+            .collect();
+        host_vendor.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         dropped.sort_unstable();
         Ok(Merged {
             rules,
             normalize: normalize.into_iter().map(|row| row.value).collect(),
             eol,
+            host_os,
+            host_vendor,
             dropped,
         })
     }
 }
 
-fn at(location: &Location, messages: Vec<String>) -> impl Iterator<Item = Problem> {
+pub(crate) fn at(location: &Location, messages: Vec<String>) -> impl Iterator<Item = Problem> {
     messages
         .into_iter()
         .map(|message| Problem::new(location.clone(), message))
@@ -451,6 +531,8 @@ fn check_table_names(root: &Path, problems: &mut Vec<Problem>) {
             NORMALIZE,
             PRODUCTS,
             EOL,
+            HOST_OS,
+            HOST_VENDOR,
             VENDOR_MAP,
             OS_MAP,
             DEVICE_TYPE_MAP,
@@ -632,18 +714,11 @@ fn normalize_problems(row: &NormalizeRow) -> Vec<String> {
     problems
 }
 
-/// Checks rules by themselves, against each other and against the names.
+/// Checks rules by themselves and against the names.
 /// Whether their regular expressions compile is checked before this.
 fn check_rules(rules: &[Located<Rule>], names: &Names<'_>, problems: &mut Vec<Problem>) {
-    let mut seen = HashMap::new();
     for Located { location, value } in rules {
         problems.extend(at(location, value.problems()));
-        if let Some(first) = seen.insert(value.id(), location) {
-            problems.push(Problem::new(
-                location.clone(),
-                format!("id {:?} is already used at {first}", value.id()),
-            ));
-        }
         problems.extend(at(location, name_problems(value, names)));
         if let Rule::Ssh(rule) = value
             && let Some(group) = rule.version_group
@@ -790,30 +865,14 @@ fn source_eol(
     (rows, dropped)
 }
 
-/// Checks the end of support rows by themselves, against each other,
-/// against the `id`s of the rules and against the OS names. A row without a
-/// version is for every version of its name, so it must have the day of each
-/// of them that has a row. Whether a version is one of its OS name is for
-/// [`check_eol_versions`].
-fn check_eol(
-    rows: &[Located<EolRow>],
-    rules: &[Located<Rule>],
-    names: &Names<'_>,
-    problems: &mut Vec<Problem>,
-) {
-    let mut ids: HashMap<_, _> = rules
-        .iter()
-        .map(|rule| (rule.value.id(), &rule.location))
-        .collect();
+/// Checks the end of support rows by themselves, against each other and
+/// against the OS names. A row without a version is for every version of its
+/// name, so it must have the day of each of them that has a row. Whether a
+/// version is one of its OS name is for [`check_versions`].
+fn check_eol(rows: &[Located<EolRow>], names: &Names<'_>, problems: &mut Vec<Problem>) {
     let mut seen = HashMap::new();
     for Located { location, value } in rows {
         problems.extend(at(location, value.problems()));
-        if let Some(first) = ids.insert(&value.id, location) {
-            problems.push(Problem::new(
-                location.clone(),
-                format!("id {:?} is already used at {first}", value.id),
-            ));
-        }
         if !names.os_names.contains_key(value.os_name.as_str()) {
             problems.push(Problem::new(
                 location.clone(),
@@ -847,18 +906,23 @@ fn check_eol(
     }
 }
 
-/// Checks that the version of each end of support row is one of its OS
-/// name, given the names of the pack with the versions of the source rules.
-fn check_eol_versions(rows: &[Located<EolRow>], names: &Names<'_>, problems: &mut Vec<Problem>) {
-    for Located { location, value } in rows {
-        if let Some(version) = &value.os_version
+/// Checks that the version of each hand-written row, if it has one, is one of
+/// its OS name, given the names of the pack with the versions of the source
+/// rules. A row is given by its place, its OS name and its version.
+fn check_versions<'a>(
+    rows: impl Iterator<Item = (&'a Location, &'a String, &'a Option<String>)>,
+    names: &Names<'_>,
+    problems: &mut Vec<Problem>,
+) {
+    for (location, os_name, version) in rows {
+        if let Some(version) = version
             && !names
                 .os_versions
-                .contains(&(value.os_name.as_str(), version.as_str()))
+                .contains(&(os_name.as_str(), version.as_str()))
         {
             problems.push(Problem::new(
                 location.clone(),
-                missing_version(&value.os_name, version),
+                missing_version(os_name, version),
             ));
         }
     }

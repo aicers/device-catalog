@@ -1,10 +1,18 @@
 {
   "name": "endoflife-date",
   "url": "https://endoflife.date/",
-  "version": "2026-12-22",
+  "version": "2026-12-24",
   "license": "MIT",
   "license_url": "https://github.com/endoflife-date/endoflife.date/blob/master/LICENSE",
   "files": [
+    {
+      "name": "almalinux.jsonl",
+      "sha256": "9d7cba0b3d55584664c8ad8e05b297f38e0e90be9982965bc842558be7d9ed10"
+    },
+    {
+      "name": "amazon-linux.jsonl",
+      "sha256": "fcd87e4d6770dfb331ee89f8179f96339a0207a7c1e8bddb2d879051b2481cc8"
+    },
     {
       "name": "debian.jsonl",
       "sha256": "ec233df1c24b4ec7a1d7e4f3348015f3717efd5770f09a6e302f9b6d7410635c"
@@ -16,6 +24,22 @@
     {
       "name": "macos.jsonl",
       "sha256": "f4a2de84f340f842f78b16906a96ea5f78c85b70cc08c63534e7a3047ada2a66"
+    },
+    {
+      "name": "oracle-linux.jsonl",
+      "sha256": "191c0efd9313eea7b677a9b7a835e12bb4c0e9574770888c916d6b772f652d43"
+    },
+    {
+      "name": "rhel.jsonl",
+      "sha256": "2e5f9e661004c857b821d33c3c1e95af43c9f3fa314d2d92af74b44a5d041b32"
+    },
+    {
+      "name": "rocky-linux.jsonl",
+      "sha256": "9d7cba0b3d55584664c8ad8e05b297f38e0e90be9982965bc842558be7d9ed10"
+    },
+    {
+      "name": "sles.jsonl",
+      "sha256": "a9dc698689f0656720a7803fb9e9a0273eced280e872259b8aecc0cf29f68315"
     },
     {
       "name": "ubuntu.jsonl",

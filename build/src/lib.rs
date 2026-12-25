@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod convert;
 mod csv;
 pub mod fetch;
+mod host;
 pub mod maps;
 pub mod pack;
 pub mod problem;

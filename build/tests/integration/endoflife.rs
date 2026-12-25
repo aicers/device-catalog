@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
 use crate::{
+    checks::with,
     converts::rows,
     repo::{BUILT_AT, Repo, converted, evidence, source},
 };
@@ -25,7 +26,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
 /// The releases of each product: a name and an end of support.
 type Products = BTreeMap<&'static str, Vec<(String, Option<String>)>>;
 
-/// Releases as endoflife.date gave them on 2026-12-22, one for each case.
+/// Releases as endoflife.date gave them on 2026-12-24, one for each case.
 fn products() -> Products {
     let product = |releases: &[(&str, &str)]| {
         releases
@@ -47,7 +48,12 @@ fn products() -> Products {
                 ("10-22h2", "2025-10-14"),
                 ("10-21h2-iot-lts", "2032-01-13"),
                 ("10-21h2-e-lts", "2027-01-12"),
+                ("10-21h2-e", "2024-06-11"),
                 ("10-21h2-w", "2023-06-13"),
+                ("10-1809-e-lts", "2029-01-09"),
+                ("10-1507-iot", "2020-11-10"),
+                ("10-1507-e-lts", "2025-10-14"),
+                ("10-1507", "2017-05-09"),
                 ("7-sp1", "2020-01-14"),
                 ("5-sp3", "2014-04-08"),
             ]),
@@ -67,7 +73,12 @@ fn products() -> Products {
         ("macos", product(&[("15", ""), ("14", "2026-09-14")])),
         (
             "ubuntu",
-            product(&[("24.04", "2029-05-31"), ("20.04", "2025-05-31")]),
+            product(&[
+                ("24.04", "2029-05-31"),
+                ("20.04", "2025-05-31"),
+                ("13.10", "2014-07-17"),
+                ("6.04", "2011-06-01"),
+            ]),
         ),
         (
             "debian",
@@ -80,6 +91,30 @@ fn products() -> Products {
         (
             "freebsd",
             product(&[("12", "2023-12-31"), ("12.0", "2020-02-29")]),
+        ),
+        (
+            "rhel",
+            product(&[("10", "2035-05-31"), ("7", "2024-06-30")]),
+        ),
+        ("rocky-linux", product(&[("9", "2032-05-31")])),
+        ("almalinux", product(&[("9", "2032-05-31")])),
+        ("oracle-linux", product(&[("8", "2029-07-31")])),
+        (
+            "sles",
+            product(&[
+                ("16.0", "2027-11-30"),
+                ("15.7", "2031-07-31"),
+                ("15.0", "2019-12-31"),
+                ("12.0", "2016-06-30"),
+            ]),
+        ),
+        (
+            "amazon-linux",
+            product(&[
+                ("2023", "2029-06-30"),
+                ("2018.03", "2023-12-31"),
+                ("2", "2026-06-30"),
+            ]),
         ),
     ])
 }
@@ -140,10 +175,10 @@ fn eol_repo(products: &Products) -> Repo {
     repo
 }
 
-/// Versions `normalize.jsonl` does not have, which only rules of a source
-/// give.
+/// Versions the rules of a source give. `normalize.jsonl` does not have
+/// them.
 const RULE_VERSIONS: [(&str, &str); 7] = [
-    ("Ubuntu", "20.04"),
+    ("Ubuntu", "6.04"),
     ("Debian", "10.0"),
     ("Debian", "10.1"),
     ("Debian", "7.8"),
@@ -216,16 +251,41 @@ fn reasons<'a>(dropped: &'a [Dropped], rule: &str) -> Vec<&'a str> {
 fn releases_become_the_latest_day_of_each_name_and_version() {
     let (pack, dropped) = built(&eol_repo(&products()));
     let expected = [
+        ("AlmaLinux", Some("9"), "2032-05-31"),
+        ("Amazon Linux", Some("2"), "2026-06-30"),
+        ("Amazon Linux", Some("2023"), "2029-06-30"),
+        ("Debian", Some("10"), "2024-06-30"),
         ("Debian", Some("10.0"), "2024-06-30"),
         ("Debian", Some("10.1"), "2024-06-30"),
         ("Debian", Some("3.1"), "2008-03-31"),
         ("Debian", Some("7.8"), "2018-05-31"),
         // The day of its own branch, not that of `12`.
         ("FreeBSD", Some("12.0"), "2020-02-29"),
+        ("Oracle Linux", Some("8"), "2029-07-31"),
+        ("Red Hat Enterprise Linux", Some("10"), "2035-05-31"),
+        ("Red Hat Enterprise Linux", Some("7"), "2024-06-30"),
+        ("Rocky Linux", Some("9"), "2032-05-31"),
+        // The first releases, `12.0` and `15.0` of the source, and one of a
+        // name the source and the pack write alike.
+        ("SUSE Linux Enterprise Server", Some("12"), "2016-06-30"),
+        ("SUSE Linux Enterprise Server", Some("15"), "2019-12-31"),
+        ("SUSE Linux Enterprise Server", Some("15.7"), "2031-07-31"),
+        ("SUSE Linux Enterprise Server", Some("16.0"), "2027-11-30"),
         ("Ubuntu", Some("20.04"), "2025-05-31"),
-        ("Windows 10", Some("21H2"), "2032-01-13"),
+        ("Ubuntu", Some("24.04"), "2029-05-31"),
+        ("Ubuntu", Some("6.04"), "2011-06-01"),
+        // Not the days of the releases of long-term servicing. `10-1507-iot`
+        // is none of those.
+        ("Windows 10", Some("1507"), "2020-11-10"),
+        ("Windows 10", Some("1507 LTSC"), "2025-10-14"),
+        ("Windows 10", Some("1809 LTSC"), "2029-01-09"),
+        ("Windows 10", Some("21H2"), "2024-06-11"),
+        ("Windows 10", Some("21H2 IoT LTSC"), "2032-01-13"),
+        ("Windows 10", Some("21H2 LTSC"), "2027-01-12"),
         ("Windows 10", Some("22H2"), "2025-10-14"),
-        ("Windows 11", Some("24H2"), "2034-10-10"),
+        ("Windows 11", Some("24H2"), "2027-10-12"),
+        ("Windows 11", Some("24H2 IoT LTSC"), "2034-10-10"),
+        ("Windows 11", Some("24H2 LTSC"), "2029-10-09"),
         ("Windows 7", None, "2020-01-14"),
         ("Windows Server 2003", None, "2015-07-14"),
         ("Windows Server 2012 R2", None, "2023-10-10"),
@@ -252,8 +312,8 @@ fn releases_become_the_latest_day_of_each_name_and_version() {
 
     // What gives no row is listed, but not what the table says is not taken.
     assert_eq!(
-        reasons(&dropped, "ubuntu 24.04"),
-        [r#""24.04" is not a version of "Ubuntu" in normalize.jsonl"#]
+        reasons(&dropped, "ubuntu 13.10"),
+        [r#""13.10" is not a version of "Ubuntu" in normalize.jsonl"#]
     );
     assert_eq!(
         reasons(&dropped, "macos 15"),
@@ -264,26 +324,72 @@ fn releases_become_the_latest_day_of_each_name_and_version() {
 
     let sources = pack.manifest.sources;
     assert_eq!(sources[0].name, "endoflife-date");
-    assert_eq!(sources[0].files.len(), 6);
+    assert_eq!(sources[0].files.len(), endoflife::PRODUCTS.len());
 }
 
 #[test]
 fn one_release_without_a_day_leaves_its_version_without_a_row() {
     let mut products = products();
-    set(&mut products, "windows", "10-21h2-e-lts", None);
+    set(&mut products, "windows", "10-21h2-e", None);
+    set(&mut products, "windows", "11-24h2-e-lts", None);
     let (pack, dropped) = built(&eol_repo(&products));
     assert_eq!(day(&pack, "Windows 10", Some("21H2")), None);
     assert!(day(&pack, "Windows 10", Some("22H2")).is_some());
+    // The releases of long-term servicing are versions of their own.
+    assert!(day(&pack, "Windows 10", Some("21H2 LTSC")).is_some());
+    assert_eq!(day(&pack, "Windows 11", Some("24H2 LTSC")), None);
+    assert!(day(&pack, "Windows 11", Some("24H2")).is_some());
     assert_eq!(
-        reasons(&dropped, "windows 10-21h2-e-lts"),
+        reasons(&dropped, "windows 10-21h2-e"),
         [r#"the source gives no day the support of version "21H2" of "Windows 10" ends"#]
     );
-    for release in ["windows 10-21h2-iot-lts", "windows 10-21h2-w"] {
-        assert_eq!(
-            reasons(&dropped, release),
-            [r#""windows 10-21h2-e-lts", also version "21H2" of "Windows 10", has no day"#]
-        );
+    assert_eq!(
+        reasons(&dropped, "windows 10-21h2-w"),
+        [r#""windows 10-21h2-e", also version "21H2" of "Windows 10", has no day"#]
+    );
+}
+
+#[test]
+fn a_new_long_term_servicing_release_leaves_the_day_of_the_version() {
+    let before = built(&eol_repo(&products())).0;
+    let mut products = products();
+    let added = [
+        (
+            "10-22h2-e-lts",
+            r#""22h2 LTSC" is not a version of "Windows 10""#,
+        ),
+        (
+            "10-22h2-iot-lts",
+            r#""22h2 IoT LTSC" is not a version of "Windows 10""#,
+        ),
+        ("11-24h2-lts", ""),
+        (
+            "11-27h2-e-lts",
+            r#""27h2 LTSC" is not a version of "Windows 11""#,
+        ),
+    ];
+    for (release, _) in added {
+        set(&mut products, "windows", release, Some("2045-01-01"));
     }
+    let (pack, dropped) = built(&eol_repo(&products));
+    for (name, version) in [("Windows 10", "22H2"), ("Windows 11", "24H2")] {
+        let day = |pack| day(pack, name, Some(version));
+        assert!(day(&pack).is_some());
+        assert_eq!(day(&pack), day(&before), "{name} {version}");
+    }
+    for (release, reason) in added {
+        let reasons = reasons(&dropped, &format!("windows {release}"));
+        if reason.is_empty() {
+            assert!(reasons.is_empty(), "{release}: {reasons:?}");
+        } else {
+            assert_eq!(reasons, [format!("{reason} in normalize.jsonl")]);
+        }
+    }
+    // One of a version the pack has gives that its day.
+    assert_eq!(
+        day(&pack, "Windows 11", Some("24H2 LTSC")).as_deref(),
+        Some("2045-01-01")
+    );
 }
 
 #[test]
@@ -359,12 +465,12 @@ fn a_hand_written_row_takes_the_place_of_one_from_the_source() {
     // An unknown version is dropped from the source, but refused by hand.
     repo.table(
         "eol",
-        &[row("by-hand", "Ubuntu", Some("24.04"), "2029-05-31")],
+        &[row("by-hand", "Ubuntu", Some("13.10"), "2014-07-17")],
     );
     let error = error_of(&repo);
     assert!(
         error.contains(
-            r#"tables/eol.jsonl:1: "24.04" is not a version of "Ubuntu" in normalize.jsonl"#
+            r#"tables/eol.jsonl:1: "13.10" is not a version of "Ubuntu" in normalize.jsonl"#
         ),
         "{error}"
     );
@@ -426,12 +532,7 @@ fn a_new_day_changes_the_row_and_not_its_id() {
     let first = try_build(&repo, "20261222.1", None).unwrap().pack;
     assert_eq!(first, try_build(&repo, "20261222.1", None).unwrap().pack);
     let first = Pack::read(&first).unwrap();
-    set(
-        &mut products,
-        "windows",
-        "11-24h2-iot-lts",
-        Some("2035-01-01"),
-    );
+    set(&mut products, "windows", "11-24h2-e", Some("2027-11-01"));
     commit(&repo, &products);
     let second = try_build(&repo, "20261222.2", Some(&first)).unwrap().pack;
     let changes: Value =
@@ -497,6 +598,49 @@ fn mapping_rows_are_checked() {
     unnamed.as_object_mut().unwrap().remove("os_name");
     repo.table("eol_map", &[unnamed]);
     assert!(repo.problems()[0].contains("a version needs an `os_name`"));
+
+    let suffixed = |suffix: Value| {
+        json!({"source": "endoflife-date", "product": "windows", "release": "10-(.+)-lts",
+            "os_name": "Windows 10", "version_suffix": suffix})
+    };
+    for (changed, reason) in [
+        (suffixed(json!(" LTSC")), None),
+        (suffixed(Value::Null), Some("invalid type: null")),
+        (suffixed(json!("")), Some("`version_suffix` is blank")),
+        (suffixed(json!(" ")), Some("`version_suffix` is blank")),
+        (
+            with(
+                &suffixed(json!(" LTSC")),
+                "release",
+                Some(json!("10-.+-lts")),
+            ),
+            Some("`version_suffix` needs a capture group"),
+        ),
+        (
+            with(&suffixed(json!(" LTSC")), "os_name", None),
+            Some("a version needs an `os_name`"),
+        ),
+        (
+            with(
+                &suffixed(json!(" LTSC")),
+                "minor_versions",
+                Some(json!(false)),
+            ),
+            Some("`version_suffix` and `minor_versions` do not go together"),
+        ),
+    ] {
+        repo.table("eol_map", std::slice::from_ref(&changed));
+        let problems = repo.problems();
+        match reason {
+            None => assert_eq!(problems, [""; 0]),
+            Some(reason) => assert!(
+                problems.len() == 1
+                    && problems[0].starts_with("tables/eol_map.jsonl:1: ")
+                    && problems[0].contains(reason),
+                "{changed}: {problems:?}"
+            ),
+        }
+    }
     repo.table("eol_map", &[row.clone(), row]);
     assert!(repo.problems()[0].contains("is already mapped at tables/eol_map.jsonl:1"));
 }
@@ -602,6 +746,8 @@ fn new_days_and_releases_are_proposed_and_unknown_ones_listed() {
     let mut new = products();
     set(&mut new, "windows", "11-24h2-iot-lts", Some("2035-01-01"));
     set(&mut new, "windows", "12-39h1-e", Some("2045-01-01"));
+    set(&mut new, "windows", "11-39h1-e-lts", Some("2045-01-01"));
+    set(&mut new, "rhel", "11", Some("2039-05-31"));
     set(&mut new, "macos", "13", Some("2025-09-15"));
     set(&mut new, "macos", "39", None);
     let (_dir, latest) = latest(&new, "");
@@ -610,6 +756,7 @@ fn new_days_and_releases_are_proposed_and_unknown_ones_listed() {
         updated.paths,
         [
             "sources/endoflife-date/files/macos.jsonl",
+            "sources/endoflife-date/files/rhel.jsonl",
             "sources/endoflife-date/files/windows.jsonl",
             "sources/endoflife-date/source.json",
         ]
@@ -623,23 +770,24 @@ fn new_days_and_releases_are_proposed_and_unknown_ones_listed() {
     let summary = &updated.summary;
     for line in [
         "| `endoflife-date` | `2026-12-22` | `2026-12-28` |",
-        "- `endoflife-date` `windows`: 판 10개 → 11개, 1개 더해짐, 0개 없어짐, 1개의 지원 종료일이 바뀜",
+        "- `endoflife-date` `windows`: 판 15개 → 17개, 2개 더해짐, 0개 없어짐, 1개의 지원 종료일이 바뀜",
         "- `endoflife-date` `macos`: 판 2개 → 4개, 2개 더해짐, 0개 없어짐, 0개의 지원 종료일이 바뀜",
+        "- `endoflife-date` `rhel`: 판 2개 → 3개, 1개 더해짐, 0개 없어짐, 0개의 지원 종료일이 바뀜",
         "| `eol.jsonl` | 1 | 1 | 0 |",
     ] {
         assert!(summary.contains(line), "{line}\n{summary}");
     }
-    // Only what is new, in its own section: not `ubuntu 24.04`, which
+    // Only what is new, in its own section: not `ubuntu 13.10`, which
     // `main` does not know either.
     let start = summary.find("## 새로 모르는 버전이 된 판").unwrap();
     let section = summary[start..].split("\n## ").next().unwrap();
     assert!(
         section.contains(
-            "```text\nendoflife-date\teol_map.jsonl\twindows 12-39h1-e\nendoflife-date\tnormalize.jsonl\tmacos 39\n```"
+            "```text\nendoflife-date\teol_map.jsonl\twindows 12-39h1-e\nendoflife-date\tnormalize.jsonl\tmacos 39\nendoflife-date\tnormalize.jsonl\trhel 11\nendoflife-date\tnormalize.jsonl\twindows 11-39h1-e-lts\n```"
         ),
         "{section}"
     );
-    assert!(!summary.contains("ubuntu 24.04"), "{summary}");
+    assert!(!summary.contains("ubuntu 13.10"), "{summary}");
     assert!(
         summary.contains("## 새로 대응이 없어진 이름\n\n없음"),
         "{summary}"
@@ -673,6 +821,15 @@ fn a_product_not_whole_fails_and_writes_nothing() {
     fails(
         &|dir| fs::remove_file(dir.join("windows-server.json")).unwrap(),
         "windows-server.json",
+    );
+    // One of the products of Linux too.
+    fails(
+        &|dir| fs::remove_file(dir.join("rocky-linux.json")).unwrap(),
+        "rocky-linux.json",
+    );
+    fails(
+        &|dir| download(dir, "sles", &products["sles"][..3], ""),
+        "the product sles has 3 releases, under 90% of the 4",
     );
     fails(
         &|dir| download(dir, "ubuntu", &products["ubuntu"][..8], ""),
@@ -784,6 +941,12 @@ fn the_committed_copies_give_rows() {
         "Ubuntu",
         "Debian",
         "FreeBSD",
+        "Red Hat Enterprise Linux",
+        "Rocky Linux",
+        "AlmaLinux",
+        "Oracle Linux",
+        "SUSE Linux Enterprise Server",
+        "Amazon Linux",
     ];
     for name in versioned {
         assert_eq!(day(&pack, name, None), None, "{name}");

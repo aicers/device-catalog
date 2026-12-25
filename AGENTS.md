@@ -714,11 +714,12 @@ Where the crate handles key material or secrets:
   (the IEEE MA-L, MA-M and MA-S lists, as committed copies under
   `sources/ieee-ra/files/`), `endoflife-date` (endoflife.date's release
   names and end of security support dates of Windows, Windows Server, macOS,
-  Ubuntu, Debian and FreeBSD, as committed copies under
-  `sources/endoflife-date/files/`), `recog` (Rapid7 Recog's DHCP vendor class,
-  mDNS device-info and SSH banner fingerprints, and the HTTP server
-  fingerprints of `xml/http_servers.xml` whose pattern has `UPnP`, which
-  become SSDP rules) and `uap-core`
+  Ubuntu, Debian, FreeBSD, Red Hat Enterprise Linux, Rocky Linux, AlmaLinux,
+  Oracle Linux, SUSE Linux Enterprise Server and Amazon Linux, as committed
+  copies under `sources/endoflife-date/files/`), `recog` (Rapid7 Recog's
+  DHCP vendor class, mDNS device-info and SSH banner fingerprints, and the
+  HTTP server fingerprints of `xml/http_servers.xml` whose pattern has
+  `UPnP`, which become SSDP rules) and `uap-core`
   (ua-parser's `regexes.yaml`), the last two pinned to a commit and
   fetched with `git` at build time into `target/sources`. The names are in
   every pack and its readers use them, so they do not change.
@@ -737,6 +738,17 @@ Where the crate handles key material or secrets:
   `tables/products.jsonl` name must be one a sample shows, and so must the
   OS version of a `tables/ua_map.jsonl` row with an `os_major`. The build
   checks each sample against the pinned uap-core.
+- `tables/host_os.jsonl` and `tables/host_vendor.jsonl` turn what a host
+  reports of itself, its OS name, build, edition and os-release and its
+  SMBIOS manufacturer, into the names and versions of `normalize.jsonl`.
+  REview refuses a whole pack for most mistakes in them, and gives hosts a
+  wrong name for the rest, which only `check` finds; `docs/FORMAT.md` lists
+  both.
+- When a new version of Windows 10 or 11 comes out, add rows for it to both
+  `tables/normalize.jsonl` and `tables/host_os.jsonl`: the version and its
+  build, and the same for its `LTSC` and `IoT LTSC` versions where it has
+  them. A test fails while a version of the two names has no row that gives
+  it. Until then a host of that build is given the name alone.
 - `tables/eol.jsonl` holds the days support of an OS ends that are written
   by hand, and is empty while `endoflife-date` gives every one: a row here
   takes the place of the source's row for the same name and version. A row
@@ -746,9 +758,11 @@ Where the crate handles key material or secrets:
   version of its name has another day.
 - A release of `endoflife-date` whose version the pack does not know gives no
   row and is listed in `dist/dropped.jsonl`; it never stops a build or an
-  update. To give a new version of Windows or macOS its row, add the version
-  to `tables/normalize.jsonl`, or, for a new OS name, add the name there and
-  a row to `tables/eol_map.jsonl`.
+  update. To give a new version of an OS its row, add the version to
+  `tables/normalize.jsonl`, or, for a new OS name, add the name there and
+  a row to `tables/eol_map.jsonl`. A long-term servicing release of Windows
+  10 or 11 is a version of its own, such as `21H2 LTSC`, and never moves the
+  day of `21H2`.
 - `update-sources.yml` runs every Monday and by hand. It fetches the latest
   IEEE lists, the latest products of endoflife.date and the latest commit of
   `recog` and `uap-core` (`build/scripts/fetch-latest.sh`), and
@@ -783,7 +797,8 @@ Where the crate handles key material or secrets:
   are the one other exception to the branch names above, and need no
   issue. The body
   summarizes each source's old and new version, the rules added, changed
-  and removed, the rows of `eol.jsonl` among them, the parsers of
+  and removed, the rows of `eol.jsonl`, `host_os.jsonl` and
+  `host_vendor.jsonl` among them, the parsers of
   `ua/regexes.json` added, changed and removed, the names newly left
   unmapped, the releases of `endoflife-date` whose version is newly unknown
   and the prefixes that lost or

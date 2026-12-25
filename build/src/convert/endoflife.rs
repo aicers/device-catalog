@@ -20,10 +20,16 @@ use crate::{
 pub const SOURCE: &str = "endoflife-date";
 /// The products taken, by the name endoflife.date gives each.
 /// `build/scripts/fetch-latest.sh` fetches the same.
-pub const PRODUCTS: [&str; 6] = [
+pub const PRODUCTS: [&str; 12] = [
+    "almalinux",
+    "amazon-linux",
     "debian",
     "freebsd",
     "macos",
+    "oracle-linux",
+    "rhel",
+    "rocky-linux",
+    "sles",
     "ubuntu",
     "windows",
     "windows-server",
@@ -214,7 +220,11 @@ pub fn convert(source: &Source, maps: &Maps) -> Result<Converted> {
             let version = match (captures.len(), captures.get(1)) {
                 (1, _) => None,
                 (_, Some(version)) => Some(ReleaseVersion {
-                    text: version.as_str().to_owned(),
+                    text: format!(
+                        "{}{}",
+                        version.as_str(),
+                        row.version_suffix.as_deref().unwrap_or_default()
+                    ),
                     minors: row.minor_versions == Some(true),
                 }),
                 (_, None) => {

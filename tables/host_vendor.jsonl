@@ -1,0 +1,15 @@
+{"id":"host-vendor-dell-inc","match":"Dell Inc.","vendor":"Dell","evidence":[{"kind":"document","url":"https://dl.dell.com/manuals/all-products/esuprt_software/esuprt_it_ops_datcentr_mgmt/dell-management-solution-resources_white-papers11_en-us.pdf"}]}
+{"id":"host-vendor-hp","match":"HP","vendor":"HP","evidence":[{"kind":"document","url":"https://spec.org/gwpg/wpc.data/workstation4.0/HP/HP%20Z4%20G5/results.html"}]}
+{"id":"host-vendor-hewlett-packard","match":"Hewlett-Packard","vendor":"HP","evidence":[{"kind":"document","url":"https://ftp.hp.com/pub/caps-softpaq/cmit/whitepapers/HP%20Client%20Updates%20Catalog%20for%20Microsoft%20System%20Center%20Products.pdf"}]}
+{"id":"host-vendor-hpe","match":"HPE","vendor":"Hewlett Packard Enterprise","evidence":[{"kind":"document","url":"https://hewlettpackard.github.io/ilo-rest-api-docs/ilo5/"}]}
+{"id":"host-vendor-lenovo","match":"LENOVO","vendor":"Lenovo","evidence":[{"kind":"document","url":"https://blog.lenovocdrt.com/lenovo-model-information-in-mdt/"}]}
+{"id":"host-vendor-asustek-computer","match":"ASUSTeK COMPUTER INC.","vendor":"ASUS","evidence":[{"kind":"document","url":"https://www.spec.org/cpu2017/results/res2024q1/cpu2017-20240101-40503.txt"}]}
+{"id":"host-vendor-acer","match":"Acer","vendor":"Acer","evidence":[{"kind":"document","url":"https://www.spec.org/cpu2017/results/res2020q3/cpu2017-20200623-23236.txt"}]}
+{"id":"host-vendor-msi","match":"MSI","vendor":"MSI","evidence":[{"kind":"document","url":"https://learn.microsoft.com/en-us/windows/deployment/upgrade/setupdiag"}]}
+{"id":"host-vendor-gigabyte-technology","match":"Gigabyte Technology Co., Ltd.","vendor":"Gigabyte","evidence":[{"kind":"document","url":"https://learn.microsoft.com/en-us/windows/deployment/upgrade/setupdiag"}]}
+{"id":"host-vendor-fujitsu","match":"FUJITSU","vendor":"Fujitsu","evidence":[{"kind":"document","url":"https://www.spec.org/cpu2017/results/res2024q2/cpu2017-20240507-43455.txt"}]}
+{"id":"host-vendor-microsoft-corporation","match":"Microsoft Corporation","vendor":"Microsoft","evidence":[{"kind":"document","url":"https://learn.microsoft.com/en-us/managed-desktop/prepare/universal-image"}]}
+{"id":"host-vendor-supermicro","match":"Supermicro","vendor":"Supermicro","evidence":[{"kind":"document","url":"https://www.spec.org/cpu2017/results/res2025q1/cpu2017-20250211-46458.txt"}]}
+{"id":"host-vendor-cisco-systems","match":"Cisco Systems Inc","vendor":"Cisco","evidence":[{"kind":"document","url":"https://www.cisco.com/c/en/us/td/docs/routers/nfvis/command/b-nfvis-command-ref/b-nfvis-command-ref_chapter_011000.pdf"}]}
+{"id":"host-vendor-ibm","match":"IBM","vendor":"IBM","evidence":[{"kind":"document","url":"https://www.ibm.com/support/pages/host-disk-alert-ibm-pure-data-systems-analytics"}]}
+{"id":"host-vendor-intel-corporation","match":"Intel Corporation","vendor":"Intel","evidence":[{"kind":"document","url":"https://www.spec.org/cpu2017/results/res2020q4/cpu2017-20201013-24196.txt"}]}

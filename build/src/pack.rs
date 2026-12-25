@@ -14,16 +14,20 @@ use tar::{EntryType, Header};
 use crate::{
     catalog::{Catalog, Dropped, EOL, lines},
     convert::Conversion,
+    host::{HOST_OS, HOST_VENDOR},
     rows::RuleFile,
     sources::{Source, SourceFile, sha256_hex},
     version::Version,
 };
 
 /// The pack format this build writes.
-const FORMAT: u32 = 2;
-/// The pack formats this build reads. Format 1 is format 2 without end of
+pub(crate) const FORMAT: u32 = 3;
+/// The pack formats this build reads. Format 2 is format 3 without the two
+/// files on what hosts report, and format 1 is format 2 without end of
 /// support rows and without the OS versions of `ua_map.jsonl`.
-const READ_FORMATS: [u32; 2] = [1, FORMAT];
+const READ_FORMATS: [u32; 3] = [1, 2, FORMAT];
+/// The first format with `host_os.jsonl` and `host_vendor.jsonl`.
+const HOST_FORMAT: u32 = 3;
 /// The limit on a pack file, and on what it unpacks to.
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Room for the tar headers and padding around the files.
@@ -79,8 +83,8 @@ pub struct Changes {
     pub sources: Vec<SourceChange>,
 }
 
-/// The `id`s of the rules and end of support rows that differ from the
-/// previous pack.
+/// The `id`s of the rules, end of support rows and host rows that differ from
+/// the previous pack.
 #[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct RuleChanges {
     pub added: Vec<String>,
@@ -155,6 +159,8 @@ pub fn build(
     let products = catalog.products.iter().map(|row| &row.value);
     files.insert(PRODUCTS.to_owned(), to_jsonl(products)?);
     files.insert(EOL.to_owned(), to_jsonl(merged.eol.iter())?);
+    files.insert(HOST_OS.to_owned(), to_jsonl(merged.host_os.iter())?);
+    files.insert(HOST_VENDOR.to_owned(), to_jsonl(merged.host_vendor.iter())?);
     // Without uap-core, the structure of its regexes.yaml with no
     // expressions.
     let regexes = ua_regexes.unwrap_or_else(|| {
@@ -257,17 +263,30 @@ fn to_tar(files: &BTreeMap<String, Vec<u8>>, mtime: u64) -> Result<Vec<u8>> {
     archive.into_inner().context("finishing the archive")
 }
 
-/// Returns the names of the pack's files whose rows have an `id`: the rule
-/// files and `eol.jsonl`.
-pub(crate) fn id_files() -> impl Iterator<Item = &'static str> {
-    RuleFile::ALL.into_iter().map(RuleFile::name).chain([EOL])
+/// Returns the names of the files whose rows have an `id` in a pack of
+/// `format`: the rule files, `eol.jsonl` and, where the format has them, the
+/// files on what hosts report.
+pub(crate) fn id_files(format: u32) -> impl Iterator<Item = &'static str> {
+    let host_files: &[_] = if format >= HOST_FORMAT {
+        &[HOST_OS, HOST_VENDOR]
+    } else {
+        &[]
+    };
+    RuleFile::ALL
+        .into_iter()
+        .map(RuleFile::name)
+        .chain([EOL])
+        .chain(host_files.iter().copied())
 }
 
-/// The rules and end of support rows of a pack by `id`, each with its file
-/// and its cells.
-pub(crate) fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, PackRule>> {
+/// The rules, end of support rows and host rows of a pack of `format` by
+/// `id`, each with its file and its cells.
+pub(crate) fn rules_by_id(
+    files: &BTreeMap<String, Vec<u8>>,
+    format: u32,
+) -> Result<BTreeMap<String, PackRule>> {
     let mut rules = BTreeMap::new();
-    for name in id_files() {
+    for name in id_files(format) {
         let bytes = files
             .get(name)
             .with_context(|| format!("the pack has no {name}"))?;
@@ -285,8 +304,8 @@ pub(crate) fn rules_by_id(files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<
     Ok(rules)
 }
 
-/// A rule or end of support row of a pack: the name of its file, and its
-/// cells.
+/// A rule, end of support row or host row of a pack: the name of its file,
+/// and its cells.
 pub(crate) type PackRule = (&'static str, Value);
 
 /// Returns the `id`s of the rules added, changed and removed between two
@@ -316,10 +335,10 @@ fn changes(
     sources: &[ManifestSource],
     previous: Option<&Pack>,
 ) -> Result<Changes> {
-    let new_rules = rules_by_id(files)?;
+    let new_rules = rules_by_id(files, FORMAT)?;
     let (old_rules, old_sources) = match previous {
         Some(pack) => (
-            rules_by_id(&pack.files).context("reading the previous pack")?,
+            rules_by_id(&pack.files, pack.manifest.format).context("reading the previous pack")?,
             pack.manifest.sources.as_slice(),
         ),
         None => (BTreeMap::new(), [].as_slice()),
