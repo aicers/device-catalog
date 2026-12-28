@@ -10283,6 +10283,7 @@ Assignment,Organization Name
 0036FE,SuperVision
 00376D,"Murata Manufacturing Co., Ltd."
 0037B7,Sagemcom Broadband SAS
+0037CC,AltoBeam Inc.
 0038DF,"Cisco Systems, Inc"
 003969,Air-Weigh Incorporated
 003A7D,"Cisco Systems, Inc"
@@ -11739,6 +11740,7 @@ Assignment,Organization Name
 0092FA,"SHENZHEN WISKY TECHNOLOGY CO.,LTD"
 009337,Intel Corporate
 009363,"Uni-Link Technology Co., Ltd."
+0093A2,Maritime Infrastructure Partners
 0094A1,F5 Inc.
 0094EC,"Huawei Device Co., Ltd."
 009569,"LSD Science and Technology Co.,Ltd."
@@ -12422,6 +12424,7 @@ Assignment,Organization Name
 00CC3F,"Universal Electronics, Inc."
 00CCFC,"Cisco Systems, Inc"
 00CD90,MAS Elektronik AG
+00CDE5,Juniper Networks
 00CDFE,"Apple, Inc."
 00CE30,Express LUCK Industrial Ltd.
 00CE39,"MeLE Technologies(Shenzhen)Co.,Ltd."
@@ -14250,6 +14253,7 @@ Assignment,Organization Name
 0C756C,"Anaren Microwave, Inc."
 0C75BD,"Cisco Systems, Inc"
 0C75D2,"Hangzhou Hikvision Digital Technology Co.,Ltd."
+0C7718,AltoBeam Inc.
 0C771A,"Apple, Inc."
 0C7955,"Hui Zhou Gaoshengda Technology Co.,LTD"
 0C7A15,Intel Corporate
@@ -14816,6 +14820,7 @@ Assignment,Organization Name
 10A932,"Beijing Cyber Cloud Technology Co. ,Ltd."
 10ABC9,"Samsung Electronics Co.,Ltd"
 10AC64,"HUAWEI TECHNOLOGIES CO.,LTD"
+10ACA5,"Jiangxi Risound Electronics Co.,LTD"
 10AE60,Amazon Technologies Inc.
 10AEA5,Duskrise inc.
 10AF78,"Shenzhen ATUE Technology Co., Ltd"
@@ -15024,6 +15029,7 @@ Assignment,Organization Name
 141BA0,"Apple, Inc."
 141BBD,Volex Inc.
 141BF0,Intellimedia Systems Ltd
+141D51,OLANIX Inc.
 141F78,"Samsung Electronics Co.,Ltd"
 141FBA,IEEE Registration Authority
 142004,zte corporation
@@ -15555,6 +15561,7 @@ Assignment,Organization Name
 1861C7,lemonbeat GmbH
 18622C,Sagemcom Broadband SAS
 1862E4,Texas Instruments
+186352,Arista Networks
 186472,Hewlett Packard Enterprise
 186571,"Top Victory Electronics (Taiwan) Co., Ltd."
 186590,"Apple, Inc."
@@ -16351,6 +16358,7 @@ Assignment,Organization Name
 203D66,Commscope
 203DB2,"HUAWEI TECHNOLOGIES CO.,LTD"
 203DBD,LG Innotek
+203F11,eero inc.
 204005,feno GmbH
 20406A,"AMPAK Technology,Inc."
 20415A,Smarteh d.o.o.
@@ -17139,10 +17147,12 @@ Assignment,Organization Name
 281D21,"IN ONE SMART TECHNOLOGY(H,K,)LIMITED"
 281DAA,ASTI India Private Limited
 281DFB,"HUAWEI TECHNOLOGIES CO.,LTD"
+281E6F,EM Microelectronic
 281F81,SOXAI Inc.
 28221E,"HUAWEI TECHNOLOGIES CO.,LTD"
 282246,"Beijing Sinoix Communication Co., LTD"
 282373,Digita
+282399,Zyxel Communications Corporation
 2823E2,"Feitian Technologies Co., Ltd"
 2823F5,"China Mobile (Hangzhou) Information Technology Co., Ltd."
 2824C9,Amazon Technologies Inc.
@@ -17179,6 +17189,7 @@ Assignment,Organization Name
 2834FF,"Apple, Inc."
 28353A,"HUAWEI TECHNOLOGIES CO.,LTD"
 283545,"SHENZHEN CHUANGWEI-RGB ELECTRONICS CO.,LTD"
+283602,"Terasys Co., Ltd."
 283613,IEEE Registration Authority
 283638,IEEE Registration Authority
 2836F0,"Huawei Device Co., Ltd."
@@ -17671,6 +17682,7 @@ Assignment,Organization Name
 2C4DDE,TECNO MOBILE LIMITED
 2C4E7D,Chunghua Intelligent Network Equipment Inc.
 2C4F52,"Cisco Systems, Inc"
+2C4F8B,GN A/S
 2C5089,"Shenzhen Kaixuan Visual Technology Co.,Limited"
 2C52AF,"HUAWEI TECHNOLOGIES CO.,LTD"
 2C532B,TCT mobile ltd
@@ -17800,7 +17812,7 @@ Assignment,Organization Name
 2C9EEC,Jabil Circuit Penang
 2C9EFC,CANON INC.
 2C9FFB,WNC Corporation
-2CA02F,Veroguard Systems Pty Ltd
+2CA02F,"Keyek, Incorporated"
 2CA042,"Huawei Device Co., Ltd."
 2CA157,"acromate, Inc."
 2CA17D,Commscope
@@ -18510,6 +18522,7 @@ Assignment,Organization Name
 343DC4,BUFFALO.INC
 343E25,OHSUNG
 343EA4,Ring LLC
+344086,Silicon Laboratories
 3440B5,IBM
 34415D,Intel Corporate
 3441A8,ER-Telecom
@@ -19174,6 +19187,7 @@ Assignment,Organization Name
 38B12D,Sonotronic Nagel GmbH
 38B14E,IEEE Registration Authority
 38B19E,IEEE Registration Authority
+38B1B6,"Shanghai Yuxun Network Technology Co., Ltd."
 38B1DB,"Hon Hai Precision Ind. Co.,Ltd."
 38B3F7,"Huawei Device Co., Ltd."
 38B4D3,BSH Hausgeräte GmbH
@@ -20251,6 +20265,7 @@ Assignment,Organization Name
 442063,AUMOVIO Germany GmbH
 44227C,"HUAWEI TECHNOLOGIES CO.,LTD"
 442295,China Mobile Iot Limited company
+4422AA,Nokia
 4422BE,rescuetrack GmbH
 4422F1,"S.FAC, INC"
 44237C,"Beijing Xiaomi Mobile Software Co., Ltd"
@@ -21212,6 +21227,7 @@ Assignment,Organization Name
 4C56DF,Targus US LLC
 4C5739,"Samsung Electronics Co.,Ltd"
 4C57CA,"Apple, Inc."
+4C5803,NXP Semiconductors Taiwan Ltd.
 4C5A40,CIG SHANGHAI CO LTD
 4C5BB3,Silicon Laboratories
 4C5CDF,ITEL MOBILE LIMITED
@@ -21923,6 +21939,7 @@ Assignment,Organization Name
 50E9DF,"Quectel Wireless Solutions Co.,Ltd."
 50EAD6,"Apple, Inc."
 50EB1A,Brocade Communications Systems LLC
+50EB40,AMD
 50EB71,Intel Corporate
 50EBF6,ASUSTek COMPUTER INC.
 50EC50,"Beijing Xiaomi Mobile Software Co., Ltd"
@@ -22221,6 +22238,7 @@ Assignment,Organization Name
 549359,"SHENZHEN TWOWING TECHNOLOGIES CO.,LTD."
 549478,Silvershore Technology Partners
 5496CB,AMPAK Technology Inc.
+549729,"MOZ-SOURCE,SA"
 549963,"Apple, Inc."
 549A11,IEEE Registration Authority
 549A16,"Uzushio Electric Co.,Ltd."
@@ -22549,6 +22567,7 @@ Assignment,Organization Name
 5869F9,Fusion Transactive Ltd.
 586AB1,"Hangzhou H3C Technologies Co., Limited"
 586B14,"Apple, Inc."
+586B45,Silicon Laboratories
 586C25,Intel Corporate
 586D0C,Hewlett Packard Enterprise
 586D67,Intel Corporate
@@ -23705,6 +23724,7 @@ Assignment,Organization Name
 641225,"Cisco Systems, Inc"
 641236,Vantiva USA LLC
 641269,Commscope
+6412AA,"Fiberhome Telecommunication Technologies Co.,LTD"
 641331,Bosch Car Multimedia (Wuhu) Co. Ltd.
 64135A,Itectra A/S
 64136C,zte corporation
@@ -25247,6 +25267,7 @@ Assignment,Organization Name
 709383,"Intelligent Optical Network High Tech CO.,LTD."
 7093C1,eero inc.
 7093F8,"Space Monkey, Inc."
+7095A7,Zhanwang
 709620,Hewlett Packard Enterprise
 709684,"Apple, Inc."
 709741,Arcadyan Corporation
@@ -25388,6 +25409,7 @@ Assignment,Organization Name
 70ECE4,"Apple, Inc."
 70EDFA,imperix Ltd
 70EE50,Netatmo
+70EE86,eero inc.
 70EEA3,"Eoptolink Technology Inc. Ltd,"
 70EF00,"Apple, Inc."
 70F087,"Apple, Inc."
@@ -25568,6 +25590,7 @@ Assignment,Organization Name
 745327,"COMMSEN CO., LIMITED"
 7453A8,ACL Airshop BV
 745427,"SHENZHEN FAST TECHNOLOGIES CO.,LTD"
+74546A,IEEE Registration Authority
 74546B,"hangzhou zhiyi communication co., ltd"
 74547D,Cisco SPVTG
 745612,Commscope
@@ -26126,6 +26149,7 @@ Assignment,Organization Name
 7871BA,Silicon Laboratories
 78725D,"Cisco Systems, Inc"
 787264,IEEE Registration Authority
+78736B,NXP Semiconductors Taiwan Ltd.
 787462,Intel Corporate
 78753E,"Apple, Inc."
 787689,eero inc.
@@ -27915,6 +27939,7 @@ Assignment,Organization Name
 887033,Hangzhou Silan Microelectronic Inc
 88708C,Lenovo Mobile Communication Technology Ltd.
 8870EF,"SC Professional Trading Co., Ltd."
+887170,Arista Networks
 8871B1,Commscope
 8871E5,Amazon Technologies Inc.
 887384,Toshiba
@@ -28923,7 +28948,7 @@ Assignment,Organization Name
 90ADF7,"vivo Mobile Communication Co., Ltd."
 90ADFC,"Telechips, Inc."
 90AE1B,"TP-LINK TECHNOLOGIES CO.,LTD."
-90AF59,Choice IT Global LLC
+90AF59,DataLight Optics
 90AFD1,"netKTI Co., Ltd"
 90B021,Intel Corporate
 90B0ED,"Apple, Inc."
@@ -29642,7 +29667,7 @@ Assignment,Organization Name
 98415C,"Nintendo Co.,Ltd"
 984246,"SOL INDUSTRY PTE., LTD"
 984265,Sagemcom Broadband SAS
-9842AB,GN Hearing A/S
+9842AB,GN A/S
 9842F5,"Apple, Inc."
 9843DA,INTERTECH
 9843FA,Intel Corporate
@@ -31157,6 +31182,7 @@ A4C74B,"Huawei Device Co., Ltd."
 A4C788,Xiaomi Communications Co Ltd
 A4C7DE,"Cambridge Industries(Group) Co.,Ltd."
 A4C7F6,"Extreme Networks, Inc."
+A4C892,"GD Midea Air-Conditioning Equipment Co.,Ltd."
 A4C939,"GUANGDONG OPPO MOBILE TELECOMMUNICATIONS CORP.,LTD"
 A4CAA0,"HUAWEI TECHNOLOGIES CO.,LTD"
 A4CB8F,Espressif Inc.
@@ -31529,7 +31555,7 @@ A8A5E2,MSF-Vathauer Antriebstechnik GmbH & Co KG
 A8A648,"Qingdao Hisense Communications Co.,Ltd."
 A8A668,zte corporation
 A8A795,"Hon Hai Precision Ind. Co.,Ltd."
-A8A913,GN Hearing A/S
+A8A913,GN A/S
 A8AA7C,"Huawei Device Co., Ltd."
 A8AB18,Tuya Smart Inc.
 A8ABB5,"Apple, Inc."
@@ -32617,6 +32643,7 @@ B42330,Itron Inc
 B423A2,"Google, Inc."
 B424E7,"Codetek Technology Co.,Ltd"
 B4265D,Taicang T&W Electronics
+B4279B,"Beijing Xiaomi Electronics Co.,Ltd"
 B42802,Intel Corporate
 B42875,Futecho Solutions Private Limited
 B428F1,"E-Prime Co., Ltd."
@@ -32733,6 +32760,7 @@ B46E10,"vivo Mobile Communication Co., Ltd."
 B46F2D,Wahoo Fitness
 B46F78,ACCTON TECHNOLOGY CORPORATION
 B47064,"Samsung Electronics Co.,Ltd"
+B4717E,"Hangzhou Hikvision Digital Technology Co.,Ltd."
 B472D4,zte corporation
 B47356,"Hangzhou Treebear Networking Co., Ltd."
 B47443,"Samsung Electronics Co.,Ltd"
@@ -33308,6 +33336,7 @@ B8CB29,Dell Inc.
 B8CB93,IC BOSS.COM TECH INC
 B8CC38,"Shenzhen Yinwang Intelligent Technologies Co., Ltd."
 B8CC5F,"Shenzhen iComm Semiconductor CO.,LTD"
+B8CCCC,"Shanghai Xinjingwei Intelligent Technology Co., Ltd."
 B8CD2B,eero inc.
 B8CD58,"Shenzhen SuperElectron Technology Co.,Ltd."
 B8CD93,"Penetek, Inc"
@@ -33479,6 +33508,7 @@ BC26C7,"Cisco Systems, Inc"
 BC277A,"Samsung Electronics Co.,Ltd"
 BC282C,e-Smart Systems Pvt. Ltd
 BC2846,NextBIT Computing Pvt. Ltd.
+BC289B,Vehere Technologies
 BC28D6,Rowley Associates Limited
 BC2978,Prama Hikvision India Private Limited
 BC2A33,"Quectel Wireless Solutions Co.,Ltd."
@@ -34342,6 +34372,7 @@ C436C0,BUFFALO.INC
 C436DA,Rusteletech Ltd.
 C43772,Virtuozzo International GmbH
 C43875,"Sonos, Inc."
+C43884,Nokia
 C438D3,"TAGATEC CO.,LTD"
 C4393A,SMC Networks Inc
 C43960,"GD Midea Air-Conditioning Equipment Co.,Ltd."
@@ -35372,7 +35403,7 @@ CC874A,Nokia
 CC8826,LG Innotek
 CC88C7,Hewlett Packard Enterprise
 CC895E,"HUAWEI TECHNOLOGIES CO.,LTD"
-CC896C,GN Hearing A/S
+CC896C,GN A/S
 CC89FD,Nokia Corporation
 CC8A84,"Huawei Device Co., Ltd."
 CC8C17,ITEL MOBILE LIMITED
@@ -35931,6 +35962,7 @@ D0DAD7,"Apple, Inc."
 D0DB32,Nokia Corporation
 D0DBB7,Casa Systems
 D0DC2C,"Cisco Systems, Inc"
+D0DC38,"Nintendo Co.,Ltd"
 D0DD49,Juniper Networks
 D0DD7C,zte corporation
 D0DF9A,Liteon Technology Corporation
@@ -37007,6 +37039,7 @@ DC4517,Commscope
 DC4546,Intel Corporate
 DC45B8,"Apple, Inc."
 DC4628,Intel Corporate
+DC47C8,"Fiberhome Telecommunication Technologies Co.,LTD"
 DC48B2,Baraja Pty. Ltd.
 DC4965,DASAN Newtork Solutions
 DC49C9,CASCO SIGNAL LTD
@@ -37264,6 +37297,7 @@ DCE533,IEEE Registration Authority
 DCE541,"Apple, Inc."
 DCE55B,"Google, Inc."
 DCE578,Experimental Factory of Scientific Engineering and Special Design Department
+DCE580,Juniper Networks
 DCE5D8,zte corporation
 DCE650,"Extreme Networks, Inc."
 DCE71C,AUG Elektronik GmbH
@@ -37453,6 +37487,7 @@ E0508B,"Zhejiang Dahua Technology Co., Ltd."
 E05124,NXP Semiconductors
 E05163,Arcadyan Corporation
 E051D8,China Dragon Technology Limited
+E0522E,EM Microelectronic
 E0553D,Cisco Meraki
 E05597,Emergent Vision Technologies Inc.
 E05689,Lootom Telcovideo Network (Wuxi) Co Ltd
@@ -40068,6 +40103,7 @@ F86FB0,"TP-LINK TECHNOLOGIES CO.,LTD."
 F86FC1,"Apple, Inc."
 F86FDE,"Shenzhen Goodix Technology Co.,Ltd."
 F8710C,Xiaomi Communications Co Ltd
+F8716A,"Fiberhome Telecommunication Technologies Co.,LTD"
 F871A6,"Apple, Inc."
 F871FE,"The Goldman Sachs Group, Inc."
 F872EA,"Cisco Systems, Inc"
