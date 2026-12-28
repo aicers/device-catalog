@@ -1,21 +1,21 @@
 {
   "name": "ieee-ra",
   "url": "https://standards-oui.ieee.org/",
-  "version": "2026-12-19",
+  "version": "2026-12-28",
   "license": "None stated: the IEEE site states no terms of use for these registries",
   "license_url": "https://standards-oui.ieee.org/",
   "files": [
     {
       "name": "mam.csv",
-      "sha256": "2f8c08940a50019a947e11dcd0a77c1cc5af28550c30b2b526ab4e6b07f2ab1f"
+      "sha256": "4b4c1e4b8fc770117fc9e797dadbdc5effc71255b7873685076209ed43227a33"
     },
     {
       "name": "oui.csv",
-      "sha256": "55c98a241a43ae0e3652e51bc97ae3431f9f61666b3b791464edd58a5017c3de"
+      "sha256": "ae4264f8ba8e4bf363ceec9b1b2a85840ea96ef4e80da37cb2968bff469c237f"
     },
     {
       "name": "oui36.csv",
-      "sha256": "53e3b14764a451943034a5155900bd8c4e341cca4f68e7c68f5a0590e5d9d778"
+      "sha256": "a2207d47460fd538cb23349a74f7ea826e6398ce7efdb4f1d1d2c5cf056416ed"
     }
   ]
 }
